@@ -1,0 +1,2828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stickman Fighter: Dual Combat</title>
+    <!-- App icon (svg data URL) - styled as a box with a heart for 'blove' -->
+    <link id="faviconLink" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23ffbd69'/%3E%3Cstop offset='1' stop-color='%23ff6b6b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect rx='12' width='64' height='64' fill='%230b1220'/%3E%3Crect x='6' y='6' rx='10' width='52' height='52' fill='url(%23g)' opacity='0.98'/%3E%3Cpath d='M32 20c-5 0-6.5 3.5-6.5 3.5S23.6 20 18.5 20C12 20 12 25 12 27.5 12 36 22 44 32 52s20-16 20-24.5C52 25 52 20 45.5 20c-5.1 0-7 3.5-7 3.5S37 20 32 20z' fill='%23fff' opacity='0.9'/%3E%3C/svg%3E" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f1724, #06202a);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #gameCanvas {
+            border: 3px solid rgba(255,255,255,0.06);
+            background: linear-gradient(180deg, rgba(0,0,0,0.2), rgba(255,255,255,0.02));
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 3px 8px rgba(255,255,255,0.02);
+            border-radius: 14px;
+            transition: transform 0.4s ease;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            color: white;
+            font-size: 18px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 100;
+        }
+
+        #appIcon {
+            position: absolute;
+            left: 22px;
+            top: 18px;
+            width: 38px;
+            height: 38px;
+            z-index: 200;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.06);
+            background: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(0,0,0,0.02));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        #appIcon img { width: 28px; height: 28px; }
+        
+        .health-bar {
+            width: 250px;
+            height: 25px;
+            background: rgba(0,0,0,0.35);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+        
+        .health-fill {
+            height: 100%;
+            transition: width 0.2s ease, box-shadow 0.2s;
+            border-radius: 13px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.45) inset;
+        }
+        
+        .shield-bar {
+            width: 150px;
+            height: 15px;
+            background: rgba(0,0,0,0.18);
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 3px 0;
+        }
+        
+        .shield-fill {
+            height: 100%;
+            background: linear-gradient(90deg, rgba(0,191,255,0.95), rgba(135,206,235,0.9));
+            box-shadow: 0 1px 6px rgba(0,0,0,0.4) inset;
+            transition: width 0.18s ease;
+            border-radius: 8px;
+        }
+        
+        .player1-health { background: linear-gradient(90deg, #ff4444, #ff6666); }
+        .player2-health { background: linear-gradient(90deg, #4444ff, #6666ff); }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            color: white;
+            font-size: 11px;
+            text-align: center;
+            z-index: 100;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        #modeSelector {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 420px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+            border: 1px solid rgba(255,255,255,0.06);
+            padding: 32px 28px;
+            border-radius: 14px;
+            color: white;
+            text-align: center;
+            z-index: 200;
+            box-shadow: 0 8px 40px rgba(2,6,23,0.6), 0 2px 6px rgba(0,0,0,0.4);
+            backdrop-filter: blur(6px);
+            animation: popIn 300ms ease;
+        }
+
+        @keyframes popIn {
+            from { transform: translate(-50%, -48%) scale(0.98); opacity: 0 }
+            to { transform: translate(-50%, -50%) scale(1); opacity: 1 }
+        }
+        
+        .mode-button {
+            display: block;
+            width: 100%;
+            padding: 12px 16px;
+            margin: 8px 0;
+            background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 10px;
+            color: #e6eef6;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.2s ease;
+            font-weight: bold;
+            text-align: left;
+            padding-left: 22px;
+        }
+        .mode-button-inline {
+            width: 140px;
+        }
+        
+        .mode-button:hover {
+            transform: translateX(6px);
+            box-shadow: 0 6px 24px rgba(4,8,23,0.6);
+            background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+        }
+        
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            display: none;
+            z-index: 100;
+        }
+        /* Pause button */
+        #pauseButton {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 400;
+            background: rgba(255,255,255,0.06);
+            color: white;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.08);
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #pauseButton:active { transform: scale(0.98); }
+        .music-toggle {
+            font-weight: bold; cursor: pointer; border-radius: 8px; padding: 6px 10px; background: #ffffff; border: 1px solid rgba(0,0,0,0.06); color: #0b1220;
+        }
+        .music-toggle.on { background: #ffd700; border-color: rgba(255,215,64,0.9); color: #0b1220; }
+        
+        .mobile-control-group {
+            display: inline-block;
+            margin: 10px;
+        }
+
+        .joystick {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            touch-action: none;
+            margin: 18px;
+        }
+        .joystick-base {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .joystick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+        }
+        
+        .mobile-button {
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            border-radius: 50%;
+            color: white;
+            font-size: 12px;
+            margin: 3px;
+            touch-action: manipulation;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .mobile-button:active {
+            background: rgba(255,255,255,0.4);
+            transform: scale(0.95);
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border-radius: 20px;
+            color: white;
+            text-align: center;
+            z-index: 300;
+            display: none;
+        }
+        
+        .winner-text {
+            font-size: 32px;
+            color: #ffd700;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1200" height="600"></canvas>
+        
+        <div id="ui">
+            <div>
+                <div style="font-weight: bold; color: #ff6666;" id="player1Label">Player 1</div>
+                <div id="player1Wins" style="font-size: 12px; color: #ffcccc;">Wins: 0</div>
+                <div class="health-bar">
+                    <div id="player1Health" class="health-fill player1-health" style="width: 100%"></div>
+                </div>
+                <div class="shield-bar">
+                    <div id="player1Shield" class="shield-fill" style="width: 100%"></div>
+                </div>
+                <div style="font-size: 12px;">Shield Energy</div>
+            </div>
+            
+            <div id="gameInfo" style="text-align: center;">
+                <div style="font-size: 24px; font-weight: bold;">Round: <span id="round">1</span></div>
+                <div id="timerContainer" style="font-size: 20px; display: none;">Time: <span id="timer">60</span></div>
+                <div style="font-size: 14px; margin-top: 4px;">Level: <span id="level">1</span></div>
+                    <div style="margin-top: 6px;">
+                    <button id="musicButton" class="music-toggle" style="padding:6px 10px; border-radius:8px;">♪ Music</button>
+                        <button id="speedButton" class="music-toggle" style="margin-left:8px;padding:6px 10px;border-radius:8px;">Speed: x1.00</button>
+                </div>
+                <div style="font-size: 14px;">Mode: <span id="currentMode">Classic</span></div>
+                <div style="font-size: 14px;">Map: <span id="currentMap">Rooftop</span></div>
+            </div>
+            
+            <div>
+                <div style="font-weight: bold; color: #6666ff;" id="player2Label">Player 2</div>
+                <div id="player2Wins" style="font-size: 12px; color: #ccccff;">Wins: 0</div>
+                <div class="health-bar">
+                    <div id="player2Health" class="health-fill player2-health" style="width: 100%"></div>
+                </div>
+                <div class="shield-bar">
+                    <div id="player2Shield" class="shield-fill" style="width: 100%"></div>
+                </div>
+                <div style="font-size: 12px;">Shield Energy</div>
+            </div>
+        </div>
+        <div id="appIcon" title="Stickman Fighter">
+            <img id="appIconImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g3' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23ffbd69'/%3E%3Cstop offset='1' stop-color='%23ff6b6b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect rx='12' width='64' height='64' fill='%230b1220'/%3E%3Crect x='6' y='6' rx='10' width='52' height='52' fill='url(%23g3)' opacity='0.98'/%3E%3Cpath d='M32 20c-5 0-6.5 3.5-6.5 3.5S23.6 20 18.5 20C12 20 12 25 12 27.5 12 36 22 44 32 52s20-16 20-24.5C52 25 52 20 45.5 20c-5.1 0-7 3.5-7 3.5S37 20 32 20z' fill='%23fff' opacity='0.9'/%3E%3C/svg%3E"/>
+        </div>
+        <button id="pauseButton">⏸ Pause</button>
+        <!-- music button intentionally moved to center HUD; removed top-right duplicate & respawn button -->
+        
+        <div id="controls">
+            <div style="margin-bottom: 5px;"><strong>🎮 CONTROLS 🎮</strong></div>
+            <div><strong>Player 1:</strong> A/D · Jump W or Space · Light J · Heavy 3 · Block Z · Special 1 · Shield 2 · Fly E</div>
+            <div><strong>Player 2:</strong> ←/→ · Jump ArrowUp or Shift · Light / · Heavy ] · Block , · Special L · Shield ' · Fly ;</div>
+            <div style="margin-top: 5px;"><em>Press R to restart • Press M for maps • Press ESC for menu</em></div>
+        </div>
+        
+        <div id="modeSelector">
+            <h1 style="color: #ffd700; margin-bottom: 20px;">🥊 STICKMAN FIGHTER 🥊</h1>
+            <h3 style="margin-bottom: 20px;">Select Game Mode</h3>
+                <div style="display:flex; gap:6px; justify-content:center; margin-bottom:8px;">
+                    <button class="mode-button mode-button-inline" onclick="startGame('localPhone')">📱 Local Phone</button>
+                    <button class="mode-button mode-button-inline" onclick="startGame('localComputer')">⌨️ Local Computer</button>
+                    <button class="mode-button mode-button-inline" onclick="startGame('phoneVsBot')">📱 vs Bot</button>
+                    <button class="mode-button mode-button-inline" onclick="startGame('computerVsBot')">⌨️ vs Bot</button>
+            </div>
+            <button class="mode-button" onclick="showMapSelector()">🗺️ Select Map</button>
+        </div>
+        
+        <div id="gameOver">
+            <div class="winner-text" id="winnerText">Player 1 Wins!</div>
+            <div style="font-size: 18px; margin-bottom: 20px;" id="gameStats"></div>
+            <button class="mode-button" onclick="restartGame()">🔄 Play Again</button>
+            <button class="mode-button" onclick="showModeSelector()">📋 Main Menu</button>
+        </div>
+        
+                <div id="mobileControls">
+            <div class="mobile-control-group" id="mobileLeftGroup">
+                <div style="color: white; text-align: center; margin-bottom: 5px;">P1</div>
+                <div class="joystick" id="joystickLeft">
+                    <div class="joystick-base"></div>
+                    <div class="joystick-knob" id="knobLeft"></div>
+                </div>
+                <div style="margin-top: 8px;">
+                    <button class="mobile-button" id="leftAttack" data-action="p1-attack">⚔</button>
+                    <button class="mobile-button" id="leftShield" data-action="p1-shield">🛡</button>
+                    <button class="mobile-button" id="leftFly" data-action="p1-fly">✈</button>
+                </div>
+            </div>
+            <div class="mobile-control-group" id="mobileRightGroup" style="float: right;">
+                <div style="color: white; text-align: center; margin-bottom: 5px;">P2</div>
+                <div class="joystick" id="joystickRight">
+                    <div class="joystick-base"></div>
+                    <div class="joystick-knob" id="knobRight"></div>
+                </div>
+                <div style="margin-top: 8px;">
+                    <button class="mobile-button" id="rightAttack" data-action="p2-attack">⚔</button>
+                    <button class="mobile-button" id="rightShield" data-action="p2-shield">🛡</button>
+                    <button class="mobile-button" id="rightFly" data-action="p2-fly">✈</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Classes and Logic
+        class Particle {
+            constructor(x, y, color, size, vx, vy, life) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.size = size;
+                this.vx = vx;
+                this.vy = vy;
+                this.life = life;
+                this.maxLife = life;
+            }
+            
+            update(gs = 1.0) {
+                this.x += this.vx * gs;
+                this.y += this.vy * gs;
+                this.vy += 0.1 * gs; // gravity
+                this.life -= gs;
+                this.size *= Math.pow(0.98, gs);
+            }
+            
+            draw(ctx) {
+                const alpha = this.life / this.maxLife;
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Player {
+            constructor(x, y, id, controls) {
+                this.x = x;
+                this.y = y;
+                this.id = id;
+                this.controls = controls;
+                this.width = 30;
+                this.height = 60;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.shield = 100;
+                this.maxShield = 100;
+                this.vx = 0;
+                this.vy = 0;
+                this.onGround = false;
+                this.facing = id === 'player1' ? 1 : -1;
+                this.attacking = false;
+                this.attackType = null;
+                this.attackCooldown = 0;
+                this.attackHit = false; // ensures each attack only hits once
+                this.blocking = false;
+                this.shielding = false;
+                this.shieldCooldown = 0;
+                this.combo = 0;
+                this.invulnerable = false;
+                this.invulnerabilityTime = 0;
+                this.specialCooldown = 0;
+                this.color = id === 'player1' ? '#ff4444' : '#4444ff';
+                this.mobileControls = {
+                    left: false,
+                    right: false,
+                    up: false,
+                    down: false
+                    , fly: false
+                };
+                this.maxJumps = 3;
+                this.jumpCount = 0;
+                this.isFlying = false;
+                this.flyHoldTimer = null;
+                this.flyPressed = false;
+                this.holdFlying = false;
+                this.preHoldLevitating = false;
+                this.downPressed = false;
+                this.flyStartTime = null;
+                this.state = 'idle';
+                this.animationTime = 0; // increments for walk/run animations
+                this.attackDuration = 0; // frames left in attack animation
+                this.lastHitBy = null;
+                this.kills = 0;
+                this.hasCrown = false;
+                this.aiAttackCooldown = 0;
+            }
+
+            // Convenience helper for weapons: return hand coordinates where projectiles should originate
+            getHandPos() {
+                // Compute approximate hand coordinates based on arm angle for consistency
+                // Compute the arm angle similarly to draw() so projectiles originate from the visible arm endpoint
+                let armAngle = 0;
+                if (this.state === 'run') {
+                    armAngle = Math.sin(this.animationTime * 0.18) * 0.6;
+                } else if (this.state === 'idle') {
+                    armAngle = Math.sin(this.animationTime * 0.05) * 0.15;
+                } else if (this.state === 'jump') {
+                    armAngle = -0.8; // arms up for jump
+                } else if (this.state === 'attack') {
+                    armAngle = this.facing > 0 ? -1.2 : 1.2;
+                }
+                const armReach = 20;
+                const handX = this.x + this.width/2 + Math.cos(armAngle) * armReach * this.facing;
+                const handY = this.y + 35 + Math.sin(armAngle) * armReach;
+                return { x: handX, y: handY };
+            }
+            
+            update(keys, otherPlayer, map) {
+                // Handle input
+                this.handleInput(keys);
+                // Integrate external FlyController if present for physics updates
+                if (window.fly && typeof window.fly.updatePlayer === 'function') {
+                    window.fly.updatePlayer(this, {
+                        down: this.mobileControls.down || !!keys[this.controls.down] || !!keys['KeyS'] || !!keys['ArrowDown'],
+                        up: this.mobileControls.up || !!keys[this.controls.jump] || !!keys['KeyW'] || !!keys['Space'] || !!keys['ArrowUp'],
+                        left: this.mobileControls.left || !!keys[this.controls.left],
+                        right: this.mobileControls.right || !!keys[this.controls.right],
+                        flyKey: this.flyPressed || !!keys[this.controls.fly] || !!this.mobileControls.fly
+                    });
+                }
+                
+                // Update cooldowns
+                const gsCD = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                if (this.attackCooldown > 0) this.attackCooldown = Math.max(0, this.attackCooldown - gsCD);
+                if (this.aiAttackCooldown > 0) this.aiAttackCooldown = Math.max(0, this.aiAttackCooldown - gsCD);
+                if (this.shieldCooldown > 0) this.shieldCooldown = Math.max(0, this.shieldCooldown - gsCD);
+                if (this.specialCooldown > 0) this.specialCooldown = Math.max(0, this.specialCooldown - gsCD);
+                if (this.invulnerabilityTime > 0) this.invulnerabilityTime = Math.max(0, this.invulnerabilityTime - gsCD);
+                
+                // Shield regeneration
+                if (!this.shielding && this.shieldCooldown === 0) {
+                    this.shield = Math.min(this.maxShield, this.shield + 0.2);
+                }
+                
+                // Physics
+                this.vx *= 0.9; // friction - slightly reduced for a snappier feel
+                const gs = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                this.vy += (map.lowGravity ? 0.25 : 0.55) * gs; // gravity scaled by gameSpeed
+                
+                    // (pickup update moved to Game.update for central handling)
+
+                // If flying, reduce gravity and let player float upward while key held
+                // When an external FlyController is present, it manages physics (ascend/descend/braking), so skip fallback
+                if (this.isFlying && !(window.fly && typeof window.fly.updatePlayer === 'function')) {
+                    this.vy -= 0.6; // upward thrust
+                    // cap rising speed
+                    if (this.vy < -8) this.vy = -8;
+                }
+                
+                // Apply slippery effect
+                if (map.slippery) {
+                    this.vx *= 0.99;
+                }
+                
+                // Update position
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Cap horizontal speed to avoid excessive side jumps and screen-crossing
+                const gsCap = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                const maxGroundVx = 14 * gsCap; // ground max speed
+                const maxAirVx = 6 * gsCap; // mid-air horizontal cap to prevent flying across the screen
+                if (this.onGround) {
+                    if (Math.abs(this.vx) > maxGroundVx) this.vx = Math.sign(this.vx) * maxGroundVx;
+                } else {
+                    if (Math.abs(this.vx) > maxAirVx) this.vx = Math.sign(this.vx) * maxAirVx;
+                }
+                
+                // Collision with platforms
+                this.onGround = false;
+                const platformList = map.platforms.concat(map.movingPlatforms || []);
+                    for (let platform of platformList) {
+                        if (this.x < platform.x + platform.w && 
+                            this.x + this.width > platform.x &&
+                            this.y + this.height > platform.y && 
+                            this.y + this.height < platform.y + platform.h + 10) {
+                            this.y = platform.y - this.height;
+                            this.vy = 0;
+                            this.onGround = true;
+                            // If platform is moving, ride it
+                            if (platform.vx) {
+                                this.x += platform.vx;
+                            }
+                            break;
+                        }
+                    }
+                    // Check collision with moving platforms
+                    if (map.movingPlatforms) {
+                        for (let mp of map.movingPlatforms) {
+                            if (this.x < mp.x + mp.w &&
+                                this.x + this.width > mp.x &&
+                                this.y + this.height > mp.y &&
+                                this.y + this.height < mp.y + mp.h + 10) {
+                                this.y = mp.y - this.height;
+                                this.vy = 0;
+                                this.onGround = true;
+                                // move with platform
+                                this.x += mp.vx;
+                                break;
+                            }
+                        }
+                    }
+                if (this.onGround) {
+                    this.jumpCount = 0;
+                }
+                
+                // Boundary collision
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > 1200) this.x = 1200 - this.width;
+                if (this.y > 600) {
+                    this.takeDamage(10);
+                    this.y = 100;
+                    this.vy = 0;
+                }
+                // Hazard collisions (spikes, lava, quicksand, trampoline)
+                for (let hazard of map.hazards) {
+                    if (this.x < hazard.x + hazard.w &&
+                        this.x + this.width > hazard.x &&
+                        this.y + this.height > hazard.y &&
+                        this.y < hazard.y + hazard.h) {
+                        switch (hazard.type) {
+                            case 'spikes':
+                                this.takeDamage(8);
+                                this.vx += (this.x < hazard.x + hazard.w/2 ? -4 : 4);
+                                break;
+                            case 'lava':
+                                // Instant death by lava
+                                this.lastHitBy = null; // environmental kill
+                                this.health = 0;
+                                game.endGame('knockout');
+                                break;
+                                break;
+                            case 'trampoline':
+                                // bounce high
+                                const gsT = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                                this.vy = -20 * gsT;
+                                game.addParticles(this.x + this.width/2, this.y + this.height, '#ffd66b', 12);
+                                break;
+                            case 'quicksand':
+                                this.vx *= 0.5;
+                                break;
+                            case 'water':
+                                // Buoyancy and slippery motion
+                                this.vy -= 0.3; // slight float
+                                this.vx *= 0.9; // reduce speed
+                                break;
+                        }
+                    }
+                }
+                
+                // Combat collision
+                // If currently attacking and attack is active (cooldown > 0), check combat
+                // Use attackHit to make sure it triggers only once per attack
+                if (this.attacking && this.attackCooldown > 0 && !this.attackHit) {
+                    this.checkCombat(otherPlayer);
+                }
+                
+                // Update animation timing
+                const gsAnim = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                this.animationTime += gsAnim;
+                // Update facing direction
+                if (this.vx > 0.5) this.facing = 1;
+                else if (this.vx < -0.5) this.facing = -1;
+                
+                // Reset attack state
+                if (this.attackDuration <= 0) {
+                    // finish attack animation but keep cooldown until recovery completes
+                    this.attacking = false;
+                    this.attackType = null;
+                }
+
+                if (this.attackCooldown === 0) {
+                    this.attackHit = false;
+                }
+                
+                this.invulnerable = this.invulnerabilityTime > 0;
+
+                // Update animation state
+                if (!this.onGround) this.state = 'jump';
+                else if (this.downPressed && this.onGround) this.state = 'crouch';
+                else if (Math.abs(this.vx) > 1) this.state = 'run';
+                else this.state = 'idle';
+                if (this.attacking) this.state = 'attack';
+                if (this.attackDuration > 0) this.attackDuration--;
+            }
+            
+            handleInput(keys) {
+                // Treat local and phone modes as mobile input sources (joysticks) even on desktop
+                const isMobile = /Mobi|Android/i.test(navigator.userAgent) || (typeof game !== 'undefined' && (game.gameMode === 'localPhone' || game.gameMode === 'phoneVsBot'));
+                // If this player is controlled by AI, skip human input handling
+                if (typeof game !== 'undefined') {
+                    if ((this.id === 'player1' && game.player1AI) || (this.id === 'player2' && game.player2AI)) {
+                        // don't process human key input when AI controls this player
+                        return;
+                    }
+                }
+                
+                // Movement - per-player mapping for comfort but keep keys separate
+                const leftPressed = isMobile ? this.mobileControls.left : keys[this.controls.left];
+                const rightPressed = isMobile ? this.mobileControls.right : keys[this.controls.right];
+                let jumpPressed = false;
+                let downPressed = false;
+                if (isMobile) {
+                    jumpPressed = this.mobileControls.up;
+                    downPressed = this.mobileControls.down;
+                } else if (this.id === 'player1') {
+                    // player1 jump: Space or W
+                    jumpPressed = keys[this.controls.jump] || keys['KeyW'] || keys['Space'];
+                    downPressed = keys[this.controls.down] || keys['KeyS'];
+                } else {
+                    // player2 jump: ArrowUp or Shift
+                    jumpPressed = keys[this.controls.jump] || keys['ArrowUp'] || keys['ShiftLeft'] || keys['ShiftRight'];
+                    downPressed = keys[this.controls.down] || keys['ArrowDown'];
+                }
+                
+                const gs2 = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                // Apply movement acceleration; reduce mid-air acceleration for control
+                const accBase = 1.8;
+                const acc = this.onGround ? accBase : accBase * 0.55; // 55% of ground acceleration in air
+                if (leftPressed && !this.attacking) {
+                    this.vx -= acc * gs2;
+                }
+                if (rightPressed && !this.attacking) {
+                    this.vx += acc * gs2;
+                }
+                if (jumpPressed) {
+                    this.jump();
+                }
+                this.downPressed = !!downPressed;
+                
+                // Combat
+                // add fallbacks for convenience and comfort (Q/S and Slash)
+                const lightKey = keys[this.controls.lightAttack] || (this.id === 'player1' && keys['KeyQ']) || (this.id === 'player2' && (keys['Slash']));
+                const heavyKey = keys[this.controls.heavyAttack] || (this.id === 'player1' && (keys['KeyF'] || keys['Digit3'])) || (this.id === 'player2' && (keys['BracketRight'] || keys['Period']));
+                const specialKey = keys[this.controls.special] || (this.id === 'player1' && (keys['Digit1'] || keys['KeyU'] || keys['KeyR'])) || (this.id === 'player2' && keys['KeyL']);
+                // flight key: E for player1, Semicolon for player2
+                const flightKey = (this.id === 'player1' && (keys['KeyE'] || this.mobileControls.fly)) || (this.id === 'player2' && (keys['Semicolon'] || this.mobileControls.fly));
+                this.flyPressed = !!flightKey;
+                if (lightKey && this.attackCooldown === 0) {
+                    this.attack('light');
+                }
+                if (heavyKey && this.attackCooldown === 0) {
+                    this.attack('heavy');
+                }
+                if (specialKey && this.specialCooldown === 0) {
+                    this.special();
+                }
+                
+                // Defense
+                const blockKey = keys[this.controls.block] || (this.id === 'player2' && (keys['Comma']));
+                this.blocking = !!blockKey;
+                this.shielding = (keys[this.controls.shield] || (this.id === 'player1' && keys['Digit2']) || (this.id === 'player2' && (keys['Quote'] || keys['Numpad5'] || keys['Digit5']))) && this.shield > 0;
+                // Avoid forcing isFlying when an external FlyController handles flight
+                if (!(window.fly && typeof window.fly.updatePlayer === 'function')) {
+                    this.isFlying = !!flightKey;
+                }
+                
+                if (this.shielding) {
+                    this.shield = Math.max(0, this.shield - 0.5);
+                    if (this.shield === 0) {
+                        // scale shield cooldown by gameSpeed so it reflects the faster pace
+                        const gsShield = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                        this.shieldCooldown = Math.max(20, Math.floor(120 / gsShield)); // scaled cooldown
+                    }
+                }
+            }
+            
+            jump() {
+                // allow up to maxJumps consecutive jumps (triple jump)
+                if (this.onGround || this.jumpCount < this.maxJumps) {
+                    const gs = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                    this.vy = this.onGround ? -15 * gs : -12 * gs; // scaled jump force for improved recovery
+                    this.onGround = false;
+                    this.jumpCount = Math.min(this.jumpCount + 1, this.maxJumps);
+                    game.addParticles(this.x + this.width/2, this.y + this.height, '#ffffff', 8);
+                    game.playSfx('jump');
+                }
+            }
+
+            startFlyHold() {
+                if (window.fly && typeof window.fly.startHold === 'function') {
+                    window.fly.startHold(this);
+                    return;
+                }
+                // fallback
+                this.flyPressed = true;
+                this.preHoldLevitating = !!this.isLevitating;
+                if (this.flyHoldTimer) clearTimeout(this.flyHoldTimer);
+                this.flyHoldTimer = setTimeout(() => {
+                    if (this.flyPressed) {
+                        this.holdFlying = true; this.isFlying = true; this.flyStartTime = Date.now();
+                    }
+                }, 300);
+            }
+
+            endFlyHold() {
+                if (window.fly && typeof window.fly.endHold === 'function') {
+                    window.fly.endHold(this);
+                    return;
+                }
+                this.flyPressed = false;
+                if (this.flyHoldTimer) { clearTimeout(this.flyHoldTimer); this.flyHoldTimer = null; }
+                if (this.holdFlying) {
+                    this.holdFlying = false; this.isFlying = !!this.preHoldLevitating; this.preHoldLevitating = false;
+                } else {
+                    this.isLevitating = !this.isLevitating; this.isFlying = !!this.isLevitating;
+                }
+                this.flyStartTime = null;
+            }
+            
+            attack(type) {
+                // If a ranged weapon is equipped, prefer firing it rather than melee
+                if (this.weapon && window.weapons) {
+                    switch (this.weapon) {
+                        case 'pistol': window.weapons.pistolShot(this, game); break;
+                        case 'bow': window.weapons.bowShot(this, game); break;
+                        case 'laser': window.weapons.laserBeam(this, game); break;
+                        case 'nimbus': window.weapons.nimbusStaff(this, game); break;
+                        case 'shotgun': window.weapons.shotgunShot(this, game); break;
+                        case 'grenade': window.weapons.grenadeThrow(this, game); break;
+                        case 'rocket': window.weapons.rocketLaunch(this, game); break;
+                        case 'flamethrower': window.weapons.flamethrowerBurst(this, game); break;
+                        default: break;
+                    }
+                    // quick animation and attacker state for ranged fire
+                    this.attacking = true;
+                    this.attackType = type;
+                    this.attackHit = false;
+                    this.attackDuration = 8;
+                    // If weapon function didn't set attackCooldown, fall back to a small delay
+                    if (!this.attackCooldown) this.attackCooldown = 18;
+                    return;
+                }
+
+                // melee fallback
+                this.attacking = true;
+                this.attackType = type;
+                this.attackCooldown = type === 'light' ? 20 : 40;
+                this.attackHit = false; // reset hit state when the player begins an attack
+                this.attackDuration = type === 'light' ? 12 : 22;
+                
+                // Add attack particles
+                const particleColor = type === 'light' ? '#ffff00' : '#ff8800';
+                game.addParticles(
+                    this.x + (this.facing > 0 ? this.width : 0), 
+                    this.y + this.height/2, 
+                    particleColor, 
+                    8
+                );
+                game.playSfx('attack');
+            }
+            
+            special() {
+                this.specialCooldown = 180; // 3 seconds
+                if (this.weapon && window.weapons) {
+                    switch (this.weapon) {
+                        case 'pistol': window.weapons.pistolShot(this, game); break;
+                        case 'bow': window.weapons.bowShot(this, game); break;
+                        case 'laser': window.weapons.laserBeam(this, game); break;
+                        case 'nimbus': window.weapons.nimbusStaff(this, game); break;
+                        case 'shotgun': window.weapons.shotgunShot(this, game); break;
+                        case 'grenade': window.weapons.grenadeThrow(this, game); break;
+                        case 'rocket': window.weapons.rocketLaunch(this, game); break;
+                        case 'flamethrower': window.weapons.flamethrowerBurst(this, game); break;
+                        default: this.fireballAttack(); break;
+                    }
+                } else {
+                    const specialAttacks = [
+                        () => this.fireballAttack(),
+                        () => this.dashAttack(),
+                        () => this.shockwave(),
+                        () => this.laserBeam(),
+                        () => this.nimbusStaff()
+                    ];
+                    const randomSpecial = specialAttacks[Math.floor(Math.random() * specialAttacks.length)];
+                    randomSpecial();
+                }
+                game.playSfx('special');
+            }
+            
+            fireballAttack() {
+                const fireball = {
+                    x: this.x + (this.facing > 0 ? this.width : 0),
+                    y: this.y + this.height/2,
+                    vx: this.facing * 8,
+                    vy: 0,
+                    size: 15,
+                    damage: 25,
+                    owner: this.id
+                };
+                game.projectiles.push(fireball);
+                game.addParticles(fireball.x, fireball.y, '#ff4400', 12);
+            }
+
+            laserBeam() {
+                // prefer the weapons module implementation if available
+                if (window.weapons && typeof window.weapons.laserBeam === 'function') {
+                    window.weapons.laserBeam(this, game);
+                    return;
+                }
+                // fallback: beam: multiple fast projectiles in a line
+                for (let i = 0; i < 6; i++) {
+                    const hand = this.getHandPos();
+                    const beam = {
+                        x: hand.x + i * (this.facing * 8),
+                        y: hand.y,
+                        vx: this.facing * 18,
+                        vy: 0,
+                        size: 6,
+                        damage: 5,
+                        owner: this.id,
+                        type: 'beam'
+                    };
+                    game.projectiles.push(beam);
+                }
+                game.addParticles(this.getHandPos().x, this.getHandPos().y, '#00ffff', 16);
+            }
+
+            nimbusStaff() {
+                if (window.weapons && typeof window.weapons.nimbusStaff === 'function') {
+                    window.weapons.nimbusStaff(this, game);
+                    return;
+                }
+                const orb = {
+                    x: this.x + (this.facing > 0 ? this.width : 0),
+                    y: this.y + this.height/2 - 20,
+                    vx: this.facing * 2,
+                    vy: -1,
+                    size: 18,
+                    damage: 10,
+                    owner: this.id,
+                    type: 'nimbus',
+                    life: 180
+                };
+                game.projectiles.push(orb);
+                game.addParticles(orb.x, orb.y, '#88e0ff', 16);
+            }
+            
+            dashAttack() {
+                this.vx = this.facing * 20;
+                this.invulnerabilityTime = 15;
+                game.addParticles(this.x + this.width/2, this.y + this.height/2, '#00ffff', 15);
+            }
+            
+            shockwave() {
+                // Create shockwave effect that hits nearby enemies
+                const shockwaveRadius = 100;
+                const otherPlayer = this.id === 'player1' ? game.player2 : game.player1;
+                const distance = Math.abs(this.x - otherPlayer.x);
+                
+                if (distance < shockwaveRadius) {
+                    otherPlayer.takeDamage(20);
+                    otherPlayer.vx += this.facing * 10;
+                }
+                
+                // Visual effect
+                for (let i = 0; i < 20; i++) {
+                    const angle = (i / 20) * Math.PI * 2;
+                    const px = this.x + this.width/2 + Math.cos(angle) * 50;
+                    const py = this.y + this.height/2 + Math.sin(angle) * 50;
+                    game.addParticles(px, py, '#ffffff', 3);
+                }
+            }
+            
+            checkCombat(otherPlayer) {
+                const attackRange = 50;
+                const distance = Math.abs(this.x - otherPlayer.x);
+                
+                if (distance < attackRange && Math.abs(this.y - otherPlayer.y) < 80) {
+                    let damage = this.attackType === 'light' ? 8 : 15;
+                    
+                    // Check if other player is blocking or shielding
+                        if (otherPlayer.blocking) {
+                        damage *= 0.3;
+                        game.addParticles(otherPlayer.x + otherPlayer.width/2, otherPlayer.y + otherPlayer.height/2, '#ffff00', 8);
+                        // Attack still counts as a hit, so prevent multiple hits in same attack
+                        this.attackHit = true;
+                            otherPlayer.lastHitBy = this.id;
+                    } else if (otherPlayer.shielding && otherPlayer.shield > 0) {
+                        damage = 0;
+                        otherPlayer.shield = Math.max(0, otherPlayer.shield - 15);
+                        game.addParticles(otherPlayer.x + otherPlayer.width/2, otherPlayer.y + otherPlayer.height/2, '#00bfff', 10);
+                        this.attackHit = true;
+                        otherPlayer.lastHitBy = this.id;
+                    } else {
+                        // Combo system
+                        this.combo++;
+                        damage += this.combo * 2;
+                        
+                        // Knockback
+                        const knockback = this.attackType === 'heavy' ? 8 : 4;
+                        otherPlayer.vx += this.facing * knockback;
+                        if (this.attackType === 'heavy') {
+                            otherPlayer.vy -= 3;
+                        }
+                        
+                        otherPlayer.lastHitBy = this.id;
+                        otherPlayer.takeDamage(damage);
+                        otherPlayer.invulnerabilityTime = 10;
+                        
+                        // Hit particles
+                        game.addParticles(otherPlayer.x + otherPlayer.width/2, otherPlayer.y + otherPlayer.height/2, '#ff0000', 12);
+                        this.attackHit = true;
+                    }
+                    
+                    this.attackCooldown = this.attackType === 'light' ? 20 : 40;
+                }
+            }
+            
+            takeDamage(amount) {
+                if (this.invulnerable) return;
+                
+                this.health = Math.max(0, this.health - amount);
+                this.combo = 0; // Reset combo when taking damage
+                
+                // Screen shake effect
+                game.screenShake = 5;
+                game.playSfx('hit');
+                
+                // Update UI
+                document.getElementById(this.id + 'Health').style.width = (this.health / this.maxHealth * 100) + '%';
+            }
+            
+            draw(ctx) {
+                ctx.save();
+                // apply rotation for 'superman' pose if present
+                const cx = this.x + this.width/2;
+                const cy = this.y + 30; // rotate around upper body center
+                if (this.rotation && Math.abs(this.rotation) > 0.001) {
+                    ctx.translate(cx, cy);
+                    ctx.rotate(this.rotation);
+                    ctx.translate(-cx, -cy);
+                }
+                
+                // Invulnerability flashing
+                if (this.invulnerable && Math.floor(Date.now() / 100) % 2) {
+                    ctx.globalAlpha = 0.5;
+                }
+                
+                // Shield visual effect
+                if (this.shielding && this.shield > 0) {
+                    ctx.strokeStyle = '#00bfff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width/2, this.y + this.height/2, 40, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Draw stickman
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                
+                // Head
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + 10, 8, 0, Math.PI * 2);
+                ctx.stroke();
+                // Eye to indicate facing direction
+                ctx.fillStyle = '#111';
+                const eyeX = this.x + this.width/2 + (this.facing * 4);
+                const eyeY = this.y + 8;
+                ctx.beginPath(); ctx.arc(eyeX, eyeY, 2, 0, Math.PI*2); ctx.fill();
+                // Crown
+                if (this.hasCrown) {
+                    ctx.fillStyle = '#ffd700';
+                    const cx = this.x + this.width/2;
+                    const cy = this.y - 4;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 14, cy + 6);
+                    ctx.lineTo(cx - 10, cy - 2);
+                    ctx.lineTo(cx - 4, cy + 6);
+                    ctx.lineTo(cx + 2, cy - 2);
+                    ctx.lineTo(cx + 8, cy + 6);
+                    ctx.lineTo(cx + 14, cy + 6);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                
+                // Body (shorter when crouched)
+                ctx.beginPath();
+                if (this.state === 'crouch') {
+                    ctx.moveTo(this.x + this.width/2, this.y + 22);
+                    ctx.lineTo(this.x + this.width/2, this.y + 40);
+                } else {
+                    ctx.moveTo(this.x + this.width/2, this.y + 18);
+                    ctx.lineTo(this.x + this.width/2, this.y + 45);
+                }
+                ctx.stroke();
+                
+                // Arms: animate based on state
+                let armAngle = 0;
+                if (this.state === 'run') {
+                    armAngle = Math.sin(this.animationTime * 0.18) * 0.6;
+                } else if (this.state === 'idle') {
+                    armAngle = Math.sin(this.animationTime * 0.05) * 0.15;
+                } else if (this.state === 'jump') {
+                    armAngle = -0.8; // arms up for jump
+                } else if (this.state === 'attack') {
+                    armAngle = this.facing > 0 ? -1.2 : 1.2;
+                }
+                armAngle *= this.facing;
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width/2, this.y + 25);
+                ctx.lineTo(this.x + this.width/2 + Math.cos(armAngle) * 20 * this.facing, this.y + 35 + Math.sin(armAngle) * 20);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width/2, this.y + 25);
+                ctx.lineTo(this.x + this.width/2 - Math.cos(armAngle) * 15 * this.facing, this.y + 35 - Math.sin(armAngle) * 15);
+                ctx.stroke();
+                
+                // Draw weapon when in hand
+                if (this.weapon) {
+                    const hand = this.getHandPos();
+                    ctx.save();
+                    ctx.translate(hand.x, hand.y);
+                    // rotate weapon to follow arm angle for more realistic hold
+                    const weaponAngle = armAngle * this.facing;
+                    ctx.rotate(weaponAngle || 0);
+                    if (this.weapon === 'pistol') {
+                        ctx.fillStyle = '#444'; ctx.fillRect(-3, -2, 10, 6); ctx.fillStyle = '#222'; ctx.fillRect(4, -1, 2, 2);
+                    } else if (this.weapon === 'bow') {
+                        ctx.strokeStyle = '#2d6'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-6, -2); ctx.quadraticCurveTo(0, -10, 6, -2); ctx.stroke();
+                    } else if (this.weapon === 'laser') {
+                        ctx.fillStyle = '#00ffff'; ctx.fillRect(-3, -2, 14, 4);
+                    } else if (this.weapon === 'nimbus') {
+                        ctx.fillStyle = '#8fd5ff'; ctx.beginPath(); ctx.arc(6, -2, 6, 0, Math.PI*2); ctx.fill();
+                    } else if (this.weapon === 'shotgun') {
+                        ctx.fillStyle = '#6b3e2b'; ctx.fillRect(-5, -3, 18, 6); ctx.fillStyle = '#3a2a1f'; ctx.fillRect(8, -2, 4, 2);
+                    } else if (this.weapon === 'grenade') {
+                        ctx.fillStyle = '#5caa2b'; ctx.beginPath(); ctx.arc(6, -2, 6, 0, Math.PI*2); ctx.fill();
+                    } else if (this.weapon === 'rocket') {
+                        ctx.fillStyle = '#e04d4d'; ctx.fillRect(-3, -6, 12, 10); ctx.fillStyle = '#fff'; ctx.fillRect(6, -2, 3, 2);
+                    } else if (this.weapon === 'flamethrower') {
+                        ctx.fillStyle = '#FF7F2A'; ctx.fillRect(-6, -3, 18, 6); ctx.fillStyle = '#fce4b2'; ctx.fillRect(8, -2, 4, 2);
+                    }
+                    ctx.restore();
+                }
+                
+                // Legs: animate spread in run (simulate walking) and tuck in air
+                let legSpread = this.onGround ? 10 : 5;
+                if (this.state === 'run') {
+                    legSpread = 10 + Math.sin(this.animationTime * 0.18) * 7;
+                } else if (this.state === 'idle') {
+                    legSpread = 10 + Math.sin(this.animationTime * 0.08) * 2;
+                } else if (this.state === 'jump') {
+                    legSpread = 6;
+                } else if (this.state === 'crouch') {
+                    legSpread = 4;
+                }
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width/2, this.y + 45);
+                ctx.lineTo(this.x + this.width/2 - legSpread, this.y + this.height);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width/2, this.y + 45);
+                ctx.lineTo(this.x + this.width/2 + legSpread, this.y + this.height);
+                ctx.stroke();
+                
+                // Blocking visual
+                if (this.blocking) {
+                    ctx.strokeStyle = '#ffff00';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width/2 + this.facing * 15, this.y + 25, 12, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Health bar above player
+                if (this.health < this.maxHealth) {
+                    const barWidth = 40;
+                    const barHeight = 4;
+                    const barX = this.x + this.width/2 - barWidth/2;
+                    const barY = this.y - 15;
+                    
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillRect(barX, barY, barWidth, barHeight);
+                    
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(barX, barY, (this.health / this.maxHealth) * barWidth, barHeight);
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.gameMode = 'classic';
+                this.currentMapName = 'rooftop';
+                this.gameRunning = false;
+                this.round = 1;
+                this.roundEnded = false;
+                this.timer = 60;
+                this.screenShake = 0;
+                this.cloudOffset = 0;
+                // Audio setup
+                try {
+                    this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                } catch(e) {
+                    this.audioCtx = null;
+                }
+                this.player1AI = false;
+                this.player2AI = false;
+                this.player1Wins = 0;
+                this.player2Wins = 0;
+                this.level = 1;
+                // Global multiplier to speed up game physics/velocities by ~18%
+                // Default global multiplier for overall game running speed
+                // Set to 1.0 by default (normal speed). Can be updated by admin/debug UI.
+                this.gameSpeed = 1.0;
+                console.info('Game initialized with speed multiplier', this.gameSpeed);
+                this.lastFrameTime = performance.now();
+                this._fpsCounter = 0;
+                this._fps = 0;
+                this._fpsLastUpdate = performance.now();
+                
+                // Game maps with enhanced features
+                this.maps = {
+                    rooftop: { 
+                        name: 'Rooftop',
+                        bg: '#4a4a4a', 
+                        platforms: [
+                                {x: 0, y: 550, w: 1200, h: 50},
+                                {x: 300, y: 450, w: 200, h: 20},
+                                {x: 700, y: 450, w: 200, h: 20},
+                                {x: 540, y: 380, w: 120, h: 20},
+                                {x: 100, y: 480, w: 130, h: 18}
+                            ], 
+                        hazards: [],
+                        movingPlatforms: [
+                            {x: 420, y: 480, w: 120, h: 20, vx: 1.5, minX: 350, maxX: 520}
+                        ],
+                        bgElements: [
+                            {type: 'building', x: 50, y: 200, w: 100, h: 350},
+                            {type: 'building', x: 1050, y: 150, w: 120, h: 400}
+                        ]
+                    },
+                    temple: { 
+                        name: 'Ancient Temple',
+                        bg: '#8B4513', 
+                        platforms: [
+                            {x: 0, y: 550, w: 1200, h: 50}, 
+                            {x: 200, y: 400, w: 150, h: 20}, 
+                            {x: 450, y: 350, w: 300, h: 20},
+                            {x: 850, y: 400, w: 150, h: 20},
+                            {x: 330, y: 300, w: 80, h: 16}
+                        ], 
+                        hazards: [
+                            {x: 100, y: 520, w: 50, h: 30, type: 'spikes'},
+                            {x: 1050, y: 520, w: 50, h: 30, type: 'spikes'}
+                        ]
+                    },
+                    desert: { 
+                        name: 'Desert Oasis',
+                        bg: '#F4A460', 
+                        platforms: [{x: 0, y: 550, w: 1200, h: 50}, {x: 350, y: 450, w: 150, h: 18}], 
+                        hazards: [
+                            {x: 300, y: 500, w: 100, h: 50, type: 'quicksand'},
+                            {x: 600, y: 520, w: 60, h: 10, type: 'trampoline'},
+                            {x: 800, y: 500, w: 100, h: 50, type: 'quicksand'}
+                        ]
+                    },
+                    ice: { 
+                        name: 'Ice Cavern',
+                        bg: '#B0E0E6', 
+                        platforms: [
+                            {x: 0, y: 550, w: 1200, h: 50},
+                            {x: 400, y: 450, w: 400, h: 20},
+                            {x: 650, y: 350, w: 120, h: 18}
+                        ], 
+                        hazards: [], 
+                        slippery: true 
+                    },
+                    volcano: { 
+                        name: 'Volcano Crater',
+                        bg: '#8B0000', 
+                        platforms: [
+                            {x: 0, y: 550, w: 300, h: 50},
+                            {x: 450, y: 450, w: 300, h: 20},
+                            {x: 900, y: 550, w: 300, h: 50},
+                            {x: 560, y: 360, w: 160, h: 18}
+                        ], 
+                        hazards: [
+                            {x: 350, y: 500, w: 80, h: 50, type: 'lava'},
+                            {x: 770, y: 500, w: 80, h: 50, type: 'lava'}
+                        ]
+                    },
+                    space: { 
+                        name: 'Space Station',
+                        bg: '#000080', 
+                        platforms: [
+                            {x: 0, y: 550, w: 1200, h: 50},
+                            {x: 300, y: 400, w: 200, h: 20},
+                            {x: 700, y: 300, w: 200, h: 20}
+                        ], 
+                        hazards: [], 
+                        lowGravity: true 
+                    },
+                    forest: { 
+                        name: 'Forest Clearing',
+                        bg: '#228B22', 
+                        platforms: [
+                            {x: 0, y: 550, w: 1200, h: 50},
+                            {x: 100, y: 450, w: 150, h: 20},
+                            {x: 950, y: 450, w: 150, h: 20},
+                            {x: 500, y: 350, w: 200, h: 20},
+                            {x: 640, y: 420, w: 100, h: 16}
+                        ], 
+                        hazards: [],
+                        movingPlatforms: [
+                            {x: 480, y: 330, w: 120, h: 16, vx: -1, minX: 300, maxX: 760}
+                        ]
+                    }
+                };
+                
+                this.currentMap = this.maps[this.currentMapName];
+                
+                // Initialize players
+                this.player1 = new Player(200, 450, 'player1', {
+                    left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS',
+                    jump: 'Space', lightAttack: 'KeyJ', heavyAttack: 'Digit3',
+                    block: 'KeyZ', special: 'Digit1', shield: 'Digit2'
+                });
+                
+                this.player2 = new Player(1000, 450, 'player2', {
+                    left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
+                    jump: 'ShiftRight', lightAttack: 'Slash', heavyAttack: 'BracketRight',
+                    block: 'Comma', special: 'KeyL', shield: 'Quote'
+                });
+                
+                this.keys = {};
+                this.particles = [];
+                this.projectiles = [];
+                this.pickups = []; // weapon pickups
+                this.gameTimer = null;
+                
+                this.setupEventListeners();
+                this.setupMobileControls();
+                this.loadStats();
+                this.updateStatsUI();
+                this.gameLoop();
+            }
+
+            setGameSpeed(mult) {
+                if (!mult || typeof mult !== 'number') return;
+                this.gameSpeed = Math.max(0.1, mult);
+                console.info('Game.setGameSpeed ->', this.gameSpeed);
+                // Reschedule timers that depend on gameSpeed
+                // Weapon spawn interval
+                if (this.weaponSpawnInterval) { clearInterval(this.weaponSpawnInterval); this.weaponSpawnInterval = null; }
+                // recreate with scaled intervals if game is running
+                this.weaponSpawnInterval = setInterval(() => {
+                    if (!this.gameRunning) return;
+                    this.spawnRandomWeaponDrop();
+                }, Math.max(1000, (12000 + Math.random() * 8000) / (this.gameSpeed || 1.0)));
+                // Game timer rescheduling
+                if (this.gameTimer) { clearInterval(this.gameTimer); this.gameTimer = null; }
+                if (typeof this.timer === 'number' && this.timer > 0) {
+                    this.gameTimer = setInterval(() => {
+                        if (this.gameRunning) {
+                            this.timer--;
+                            document.getElementById('timer').textContent = this.timer;
+                            if (this.timer <= 0) this.endGame('time');
+                        }
+                    }, Math.max(100, 1000 / (this.gameSpeed || 1.0)));
+                }
+                // If a UI speed button is present, update text
+                const sb = document.getElementById('speedButton');
+                if (sb) sb.textContent = 'Speed: x' + (this.gameSpeed || 1.0).toFixed(2);
+            }
+
+            spawnWeaponPickup(type, x = null, y = 60) {
+                const types = ['pistol', 'bow', 'laser', 'nimbus', 'shotgun', 'grenade', 'rocket', 'flamethrower'];
+                const t = type || types[Math.floor(Math.random() * types.length)];
+                const px = x !== null ? x : Math.random() * 1000 + 80;
+                const pickup = { x: px, y: y, vx: 0, vy: 2, size: 18, type: t, owner: null, onGround: false };
+                this.pickups.push(pickup);
+            }
+
+            spawnRandomWeaponDrop() {
+                // spawn near center or over platforms
+                const x = Math.random() * (1100 - 100) + 50;
+                this.spawnWeaponPickup(null, x, 60);
+            }
+
+            loadStats() {
+                try {
+                    const raw = localStorage.getItem('cloudsonet_stats');
+                    if (!raw) return;
+                    const json = JSON.parse(raw);
+                    this.player1Wins = json.player1Wins || 0;
+                    this.player2Wins = json.player2Wins || 0;
+                    this.level = json.level || 1;
+                } catch (e) {
+                    console.warn('Failed to load stats', e);
+                }
+            }
+
+            saveStats() {
+                try {
+                    const json = { player1Wins: this.player1Wins, player2Wins: this.player2Wins, level: this.level };
+                    localStorage.setItem('cloudsonet_stats', JSON.stringify(json));
+                } catch (e) {
+                    console.warn('Failed to save stats', e);
+                }
+            }
+
+            updateStatsUI() {
+                document.getElementById('player1Wins').textContent = `Wins: ${this.player1Wins}`;
+                document.getElementById('player2Wins').textContent = `Wins: ${this.player2Wins}`;
+                document.getElementById('level').textContent = this.level;
+            }
+
+            playSfx(type) {
+                const ctx = this.audioCtx;
+                if (!ctx) return;
+                if (ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+                const now = ctx.currentTime;
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.connect(g);
+                g.connect(ctx.destination);
+                switch (type) {
+                    case 'jump': o.type = 'sine'; o.frequency.setValueAtTime(400, now); g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3); break;
+                    case 'attack': o.type = 'square'; o.frequency.setValueAtTime(600, now); g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15); break;
+                    case 'hit': o.type = 'sawtooth'; o.frequency.setValueAtTime(120, now); g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25); break;
+                    case 'special': o.type = 'triangle'; o.frequency.setValueAtTime(1200, now); g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.45); break;
+                    case 'victory': o.type = 'sine'; o.frequency.setValueAtTime(880, now); g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.6); break;
+                    default: o.type = 'sine'; o.frequency.setValueAtTime(400, now); g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2); break;
+                }
+                o.start(now);
+                o.stop(now + 1);
+            }
+            
+            setupEventListeners() {
+                // Only prevent default for keys that control the game
+                const keysToPrevent = new Set([
+                    'Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
+                    'KeyW','KeyA','KeyS','KeyD','KeyJ','KeyK','KeyL','KeyU','KeyI',
+                    'Numpad1','Numpad2','Numpad3','Numpad4','Numpad5',
+                    'Digit1','Digit2','Digit3','Digit4','Digit5',
+                    'ShiftLeft','ShiftRight','KeyR','KeyM','Escape','KeyQ','Slash','KeyE','Period','KeyF','Semicolon','Comma','Backslash','Quote','BracketRight','KeyZ'
+                ]);
+
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.code] = true;
+                    // Fly control: start hold on specific keys
+                    if (!e.repeat) {
+                        if (e.code === 'KeyE' && this.player1) this.player1.startFlyHold();
+                        if (e.code === 'Semicolon' && this.player2) this.player2.startFlyHold();
+                    }
+                    
+                    // Game controls
+                    if (e.code === 'KeyR' && this.gameRunning) {
+                        this.restartGame();
+                    }
+                    if (e.code === 'KeyM') {
+                        this.showMapSelector();
+                    }
+                    if (e.code === 'Escape') {
+                        this.showModeSelector();
+                    }
+                    
+                    if (keysToPrevent.has(e.code)) e.preventDefault();
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                    // Fly control: end hold on key release
+                    if (e.code === 'KeyE' && this.player1) this.player1.endFlyHold();
+                    if (e.code === 'Semicolon' && this.player2) this.player2.endFlyHold();
+                    if (keysToPrevent.has(e.code)) e.preventDefault();
+                });
+                
+                // Mobile detection and setup
+                if (/Mobi|Android/i.test(navigator.userAgent)) {
+                    document.getElementById('mobileControls').style.display = 'block';
+                    document.getElementById('controls').style.fontSize = '9px';
+                }
+                // Pause button behaves like Escape
+                const pauseBtn = document.getElementById('pauseButton');
+                if (pauseBtn) {
+                    pauseBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.showModeSelector();
+                    });
+                }
+                // respawn button removed from UI; use keyboard 'O' for panic respawn instead
+                // App icon click opens the menu (similar to pause)
+                const appIcon = document.getElementById('appIcon');
+                if (appIcon) {
+                    appIcon.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.showModeSelector();
+                    });
+                }
+                // On mobile devices, ensure mobile controls are displayed if a phone mode is selected
+                if (/Mobi|Android/i.test(navigator.userAgent) && (this.gameMode === 'localPhone' || this.gameMode === 'phoneVsBot')) {
+                    document.getElementById('mobileControls').style.display = 'block';
+                }
+            }
+            
+            setupMobileControls() {
+                const buttons = document.querySelectorAll('.mobile-button');
+                buttons.forEach(button => {
+                    button.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        const action = button.dataset.action;
+                        this.handleMobileAction(action, true);
+                        button.style.backgroundColor = 'rgba(255,255,255,0.4)';
+                    });
+                    button.addEventListener('pointerup', (e) => {
+                        e.preventDefault();
+                        const action = button.dataset.action;
+                        this.handleMobileAction(action, false);
+                        button.style.backgroundColor = 'rgba(255,255,255,0.2)';
+                    });
+                    button.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        const action = button.dataset.action;
+                        this.handleMobileAction(action, true);
+                        button.style.backgroundColor = 'rgba(255,255,255,0.4)';
+                    });
+                    
+                    button.addEventListener('touchend', (e) => {
+                        e.preventDefault();
+                        const action = button.dataset.action;
+                        this.handleMobileAction(action, false);
+                        button.style.backgroundColor = 'rgba(255,255,255,0.2)';
+                    });
+                    
+                    button.addEventListener('touchcancel', (e) => {
+                        e.preventDefault();
+                        const action = button.dataset.action;
+                        this.handleMobileAction(action, false);
+                        button.style.backgroundColor = 'rgba(255,255,255,0.2)';
+                    });
+                });
+                // Joystick handling
+                const knobLeft = document.getElementById('knobLeft');
+                const joystickLeft = document.getElementById('joystickLeft');
+                const knobRight = document.getElementById('knobRight');
+                const joystickRight = document.getElementById('joystickRight');
+                let leftTouchId = null;
+                let rightTouchId = null;
+
+                const processJoystick = (joystick, knob, touch, player) => {
+                    const rect = joystick.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const dx = touch.clientX - cx;
+                    const dy = touch.clientY - cy;
+                    const max = rect.width / 2 - 18;
+                    const dist = Math.min(Math.hypot(dx, dy), max);
+                    const angle = Math.atan2(dy, dx);
+                    const nx = cx + Math.cos(angle) * dist;
+                    const ny = cy + Math.sin(angle) * dist;
+                    knob.style.left = (nx - rect.left) + 'px';
+                    knob.style.top = (ny - rect.top) + 'px';
+
+                    // Convert to movement commands
+                    const vx = (nx - cx) / max;
+                    const vy = (ny - cy) / max;
+                    const leftBool = vx < -0.25;
+                    const rightBool = vx > 0.25;
+                    const upBool = vy < -0.45; // push up for jump
+                    const downBool = vy > 0.45; // push down for descend
+
+                    const targetPlayer = player === 'p1' ? this.player1 : this.player2;
+                    targetPlayer.mobileControls.left = leftBool;
+                    targetPlayer.mobileControls.right = rightBool;
+                    targetPlayer.mobileControls.up = upBool;
+                    targetPlayer.mobileControls.down = downBool;
+                };
+
+                const resetKnob = (knob) => {
+                    knob.style.left = '50%';
+                    knob.style.top = '50%';
+                };
+
+                // pointer/touch handling for joystickLeft
+                joystickLeft.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    joystickLeft.setPointerCapture(e.pointerId);
+                    leftTouchId = e.pointerId;
+                    processJoystick(joystickLeft, knobLeft, e, 'p1');
+                });
+                joystickLeft.addEventListener('pointermove', (e) => {
+                    if (leftTouchId === e.pointerId) {
+                        processJoystick(joystickLeft, knobLeft, e, 'p1');
+                    }
+                });
+                joystickLeft.addEventListener('pointerup', (e) => {
+                    if (leftTouchId === e.pointerId) {
+                        leftTouchId = null;
+                        resetKnob(knobLeft);
+                        this.player1.mobileControls.left = false;
+                        this.player1.mobileControls.right = false;
+                        this.player1.mobileControls.up = false;
+                        this.player1.mobileControls.down = false;
+                    }
+                });
+                joystickLeft.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    joystickLeft.style.opacity = '1';
+                    const t = e.changedTouches[0];
+                    leftTouchId = t.identifier;
+                    processJoystick(joystickLeft, knobLeft, t, 'p1');
+                });
+                joystickLeft.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    for (let t of e.changedTouches) if (t.identifier === leftTouchId) processJoystick(joystickLeft, knobLeft, t, 'p1');
+                });
+                joystickLeft.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    for (let t of e.changedTouches) if (t.identifier === leftTouchId) {
+                        leftTouchId = null;
+                        resetKnob(knobLeft);
+                        this.player1.mobileControls.left = false;
+                        this.player1.mobileControls.right = false;
+                        this.player1.mobileControls.up = false;
+                        this.player1.mobileControls.down = false;
+                    }
+                });
+
+                // touch handling for joystickRight
+                // pointer/touch handling for joystickRight
+                joystickRight.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    joystickRight.setPointerCapture(e.pointerId);
+                    rightTouchId = e.pointerId;
+                    processJoystick(joystickRight, knobRight, e, 'p2');
+                });
+                joystickRight.addEventListener('pointermove', (e) => {
+                    if (rightTouchId === e.pointerId) {
+                        processJoystick(joystickRight, knobRight, e, 'p2');
+                    }
+                });
+                joystickRight.addEventListener('pointerup', (e) => {
+                    if (rightTouchId === e.pointerId) {
+                        rightTouchId = null;
+                        resetKnob(knobRight);
+                        this.player2.mobileControls.left = false;
+                        this.player2.mobileControls.right = false;
+                        this.player2.mobileControls.up = false;
+                        this.player2.mobileControls.down = false;
+                    }
+                });
+                joystickRight.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    const t = e.changedTouches[0];
+                    rightTouchId = t.identifier;
+                    processJoystick(joystickRight, knobRight, t, 'p2');
+                });
+                joystickRight.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    for (let t of e.changedTouches) if (t.identifier === rightTouchId) processJoystick(joystickRight, knobRight, t, 'p2');
+                });
+                joystickRight.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    for (let t of e.changedTouches) if (t.identifier === rightTouchId) {
+                        rightTouchId = null;
+                        resetKnob(knobRight);
+                        this.player2.mobileControls.left = false;
+                        this.player2.mobileControls.right = false;
+                        this.player2.mobileControls.up = false;
+                        this.player2.mobileControls.down = false;
+                    }
+                });
+
+                // Actions for left/right joystick buttons
+                const leftAttackBtn = document.getElementById('leftAttack');
+                leftAttackBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.handleMobileAction('p1-attack', true); });
+                leftAttackBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); this.handleMobileAction('p1-attack', true); });
+                leftAttackBtn.addEventListener('pointerup', (e) => { e.preventDefault(); this.handleMobileAction('p1-attack', false); });
+                const leftShieldBtn = document.getElementById('leftShield');
+                leftShieldBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.handleMobileAction('p1-shield', true); });
+                leftShieldBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); this.handleMobileAction('p1-shield', true); });
+                leftShieldBtn.addEventListener('pointerup', (e) => { e.preventDefault(); this.handleMobileAction('p1-shield', false); });
+                leftShieldBtn.addEventListener('touchend', (e) => { e.preventDefault(); this.handleMobileAction('p1-shield', false); });
+                document.getElementById('leftShield').addEventListener('touchend', (e) => { e.preventDefault(); this.keys[this.player1.controls.shield] = false; });
+                const leftFlyBtn = document.getElementById('leftFly');
+                leftFlyBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.handleMobileAction('p1-fly', true); });
+                leftFlyBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); this.handleMobileAction('p1-fly', true); });
+                leftFlyBtn.addEventListener('pointerup', (e) => { e.preventDefault(); this.handleMobileAction('p1-fly', false); });
+                leftFlyBtn.addEventListener('touchend', (e) => { e.preventDefault(); this.handleMobileAction('p1-fly', false); });
+
+                const rightAttackBtn = document.getElementById('rightAttack');
+                rightAttackBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.handleMobileAction('p2-attack', true); });
+                rightAttackBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); this.handleMobileAction('p2-attack', true); });
+                rightAttackBtn.addEventListener('pointerup', (e) => { e.preventDefault(); this.handleMobileAction('p2-attack', false); });
+                const rightShieldBtn = document.getElementById('rightShield');
+                rightShieldBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.handleMobileAction('p2-shield', true); });
+                rightShieldBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); this.handleMobileAction('p2-shield', true); });
+                rightShieldBtn.addEventListener('pointerup', (e) => { e.preventDefault(); this.handleMobileAction('p2-shield', false); });
+                rightShieldBtn.addEventListener('touchend', (e) => { e.preventDefault(); this.handleMobileAction('p2-shield', false); });
+                document.getElementById('rightShield').addEventListener('touchend', (e) => { e.preventDefault(); this.keys[this.player2.controls.shield] = false; });
+                const rightFlyBtn = document.getElementById('rightFly');
+                rightFlyBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.handleMobileAction('p2-fly', true); });
+                rightFlyBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); this.handleMobileAction('p2-fly', true); });
+                rightFlyBtn.addEventListener('pointerup', (e) => { e.preventDefault(); this.handleMobileAction('p2-fly', false); });
+                rightFlyBtn.addEventListener('touchend', (e) => { e.preventDefault(); this.handleMobileAction('p2-fly', false); });
+
+                // Extra canvas touch mapping for phone mode: single-player controls
+                this.canvas.addEventListener('touchstart', (e) => {
+                    if (!this.gameRunning) return;
+                    if (this.gameMode !== 'localPhone' && this.gameMode !== 'phoneVsBot') return;
+                    Array.from(e.touches).forEach(t => {
+                        const rect = this.canvas.getBoundingClientRect();
+                        const tx = t.clientX - rect.left;
+                        const ty = t.clientY - rect.top;
+                        // left area: move left
+                        if (tx < rect.width * 0.3) {
+                            this.keys[this.player1.controls.left] = true;
+                        } else if (tx > rect.width * 0.7) {
+                            this.keys[this.player1.controls.right] = true;
+                        } else {
+                            // center bottom: attack
+                            this.player1.attack('light');
+                        }
+                        // top area for jump
+                        if (ty < rect.height * 0.4) {
+                            this.keys[this.player1.controls.jump] = true;
+                        }
+                    });
+                });
+
+                this.canvas.addEventListener('touchend', (e) => {
+                    if (this.gameMode !== 'localPhone' && this.gameMode !== 'phoneVsBot') return;
+                    // Reset movement keys when touch ends
+                    this.keys[this.player1.controls.left] = false;
+                    this.keys[this.player1.controls.right] = false;
+                    this.keys[this.player1.controls.jump] = false;
+                    // Reset mobile control flags
+                    this.player1.mobileControls.left = false;
+                    this.player1.mobileControls.right = false;
+                    this.player1.mobileControls.up = false;
+                    this.player1.mobileControls.fly = false;
+                });
+            }
+            
+            handleMobileAction(action, pressed) {
+                const [player, command] = action.split('-');
+                const targetPlayer = player === 'p1' ? this.player1 : this.player2;
+                
+                switch(command) {
+                    case 'left': targetPlayer.mobileControls.left = pressed; break;
+                    case 'right': targetPlayer.mobileControls.right = pressed; break;
+                    case 'jump': 
+                        if(pressed) targetPlayer.jump(); 
+                        targetPlayer.mobileControls.up = pressed; 
+                        break;
+                    case 'attack': 
+                        if(pressed && targetPlayer.attackCooldown === 0) {
+                            // delegate to the player's attack method (it now handles ranged weapons)
+                            targetPlayer.attack('light');
+                        }
+                        break;
+                        break;
+                    case 'shield': 
+                        if(pressed) {
+                            this.keys[targetPlayer.controls.shield] = true;
+                        } else {
+                            this.keys[targetPlayer.controls.shield] = false;
+                        }
+                        break;
+                    case 'fly':
+                        targetPlayer.mobileControls.fly = pressed;
+                        if (pressed) {
+                            if (typeof targetPlayer.startFlyHold === 'function') targetPlayer.startFlyHold();
+                        } else {
+                            if (typeof targetPlayer.endFlyHold === 'function') targetPlayer.endFlyHold();
+                        }
+                        break;
+                }
+            }
+            
+            startGame(mode) {
+                this.gameMode = mode;
+                this.gameRunning = true;
+                this.round = 1;
+                // Infinite match (no timer)
+                this.timer = null;
+                // Reset speed to default on a fresh start (normal runtime speed)
+                try { this.setGameSpeed(1.0); } catch(e) { console.warn('Could not reset game speed', e); }
+                
+                document.getElementById('modeSelector').style.display = 'none';
+                document.getElementById('gameOver').style.display = 'none';
+                document.getElementById('currentMode').textContent = this.getModeDisplayName(mode);
+                document.getElementById('currentMap').textContent = this.currentMap.name;
+                
+                // Randomize the map platforms at start so every round is different
+                this.currentMap = this.cloneMapWithRandomness(this.currentMapName);
+                // spawn an initial weapon drop
+                this.spawnRandomWeaponDrop();
+
+                // start weapon spawns every 12-20s
+                if (this.weaponSpawnInterval) clearInterval(this.weaponSpawnInterval);
+                this.weaponSpawnInterval = setInterval(() => {
+                    if (!this.gameRunning) return;
+                    this.spawnRandomWeaponDrop();
+                }, Math.max(1000, (12000 + Math.random() * 8000) / (this.gameSpeed || 1.0)));
+                this.resetPlayers();
+                this.startGameTimer();
+                // Set AI / phone mode controls
+                this.player1AI = false; this.player2AI = false;
+                if (mode === 'phoneVsBot') { this.player1AI = false; this.player2AI = true; this.aiDifficulty = 0.12; }
+                if (mode === 'computerVsBot') { this.player1AI = false; this.player2AI = true; this.aiDifficulty = 0.18; }
+                if (mode === 'localComputer') { this.player1AI = false; this.player2AI = false; this.aiDifficulty = 0; }
+                if (mode === 'localPhone') { this.player1AI = false; this.player2AI = false; this.aiDifficulty = 0; }
+                // phoneBot removed; local mode handles two-player control on single device
+                // Show mobile controls for phone modes and hide desktop controls
+                if (mode === 'localPhone' || mode === 'phoneVsBot') {
+                    document.getElementById('mobileControls').style.display = 'block';
+                    document.getElementById('controls').style.display = 'none';
+                } else {
+                    document.getElementById('mobileControls').style.display = 'none';
+                    document.getElementById('controls').style.display = 'block';
+                }
+                // Show only left joystick for phone (single player) mode or both for local mode
+                document.getElementById('mobileLeftGroup').style.display = (mode === 'localPhone' || mode === 'phoneVsBot') ? 'inline-block' : 'none';
+                document.getElementById('mobileRightGroup').style.display = (mode === 'localPhone') ? 'inline-block' : 'none';
+            }
+
+            cloneMapWithRandomness(mapKey) {
+                const base = this.maps[mapKey];
+                if (!base) return this.maps['rooftop'];
+                const clone = JSON.parse(JSON.stringify(base));
+
+                // Randomize non-ground platforms
+                clone.platforms = clone.platforms.map((p) => {
+                    // keep ground platforms in place
+                    if (p.x <= 0 && p.w >= 1100) {
+                        return p;
+                    }
+                    // Apply random horizontal shift but keep within bounds
+                    const maxShift = 120;
+                    let newX = p.x + Math.floor((Math.random() - 0.5) * maxShift);
+                    newX = Math.max(20, Math.min(newX, 1200 - p.w - 20));
+
+                    // Apply slight vertical shift (but not too high or low)
+                    const newY = Math.max(150, Math.min(p.y + Math.floor((Math.random() - 0.5) * 60), 520));
+
+                    return { ...p, x: newX, y: newY };
+                });
+
+                // Randomize hazards slightly
+                if (clone.hazards) {
+                    clone.hazards = clone.hazards.map(h => {
+                        const xShift = Math.floor((Math.random() - 0.5) * 140);
+                        const yShift = Math.floor((Math.random() - 0.5) * 40);
+                        let nx = Math.max(10, Math.min(h.x + xShift, 1200 - h.w - 10));
+                        let ny = Math.max(300, Math.min(h.y + yShift, 540));
+                        return { ...h, x: nx, y: ny };
+                    });
+                }
+
+                // Randomize moving platforms, adjust min/max accordingly
+                if (clone.movingPlatforms) {
+                    clone.movingPlatforms = clone.movingPlatforms.map(mp => {
+                        const shift = Math.floor((Math.random() - 0.5) * 120);
+                        const minX = Math.max(0, Math.min(mp.minX + shift, 1200 - mp.w));
+                        const maxX = Math.max(minX + 50, Math.min(mp.maxX + shift, 1200 - mp.w));
+                        const x = Math.max(minX, Math.min(mp.x + shift, maxX));
+                        return { ...mp, x, minX, maxX };
+                    });
+                }
+
+                // Setup spawn points: pick left-most and right-most platform positions
+                let leftPlatform = clone.platforms[0];
+                let rightPlatform = clone.platforms[0];
+                for (const plat of clone.platforms) {
+                    if (plat.x < leftPlatform.x && plat.w < 1100) leftPlatform = plat;
+                    if (plat.x > rightPlatform.x && plat.w < 1100) rightPlatform = plat;
+                }
+                // If only ground exists, fall back to sided spawn defaults
+                const p1x = (leftPlatform.w >= 1100) ? 100 : (leftPlatform.x + 20);
+                const p1y = (leftPlatform.w >= 1100) ? 450 : (leftPlatform.y - 60);
+                const p2x = (rightPlatform.w >= 1100) ? 1000 : (rightPlatform.x + rightPlatform.w - 50);
+                const p2y = (rightPlatform.w >= 1100) ? 450 : (rightPlatform.y - 60);
+                clone.spawnPoints = {
+                    p1: { x: p1x, y: p1y },
+                    p2: { x: p2x, y: p2y }
+                };
+
+                return clone;
+            }
+            
+            getModeDisplayName(mode) {
+                const names = {
+                    localPhone: 'Local Phone',
+                    localComputer: 'Local Computer',
+                    phoneVsBot: 'Phone vs Bot',
+                    computerVsBot: 'Computer vs Bot'
+                };
+                return names[mode] || 'Classic';
+            }
+            
+            resetPlayers() {
+                this.player1.health = this.player1.maxHealth;
+                this.player1.shield = this.player1.maxShield;
+                // Use spawn points from the current map if available
+                if (this.currentMap && this.currentMap.spawnPoints && this.currentMap.spawnPoints.p1) {
+                    this.player1.x = this.currentMap.spawnPoints.p1.x;
+                    this.player1.y = this.currentMap.spawnPoints.p1.y;
+                } else {
+                    this.player1.x = 200;
+                    this.player1.y = 450;
+                }
+                this.player1.vx = 0;
+                this.player1.vy = 0;
+                this.player1.combo = 0;
+                this.player1.invulnerabilityTime = 0;
+                this.player1.hasCrown = false;
+                this.player1.lastHitBy = null;
+                this.player1.kills = 0;
+                this.player1.weapon = null;
+                // Clear flying and levitation state to avoid stuck flight
+                this.player1.isFlying = false; this.player1.isLevitating = false; this.player1.holdFlying = false; this.player1.flyPressed = false; this.player1.preHoldLevitating = false; this.player1.flyStartTime = null; this.player1.rotation = 0;
+                if (window.fly && typeof window.fly.detachPlayer === 'function') {
+                    try { window.fly.detachPlayer(this.player1); } catch(e) {}
+                }
+                if (window.fly && typeof window.fly.attachPlayer === 'function') {
+                    try { window.fly.attachPlayer(this.player1); } catch(e) {}
+                }
+                
+                this.player2.health = this.player2.maxHealth;
+                this.player2.shield = this.player2.maxShield;
+                if (this.currentMap && this.currentMap.spawnPoints && this.currentMap.spawnPoints.p2) {
+                    this.player2.x = this.currentMap.spawnPoints.p2.x;
+                    this.player2.y = this.currentMap.spawnPoints.p2.y;
+                } else {
+                    this.player2.x = 1000;
+                    this.player2.y = 450;
+                }
+                this.player2.vx = 0;
+                this.player2.vy = 0;
+                this.player2.combo = 0;
+                this.player2.invulnerabilityTime = 0;
+                this.player2.hasCrown = false;
+                this.player2.lastHitBy = null;
+                this.player2.kills = 0;
+                this.player2.weapon = null;
+                this.player2.isFlying = false; this.player2.isLevitating = false; this.player2.holdFlying = false; this.player2.flyPressed = false; this.player2.preHoldLevitating = false; this.player2.flyStartTime = null; this.player2.rotation = 0;
+                if (window.fly && typeof window.fly.detachPlayer === 'function') {
+                    try { window.fly.detachPlayer(this.player2); } catch(e) {}
+                }
+                if (window.fly && typeof window.fly.attachPlayer === 'function') {
+                    try { window.fly.attachPlayer(this.player2); } catch(e) {}
+                }
+                
+                // Update UI
+                document.getElementById('player1Health').style.width = '100%';
+                document.getElementById('player2Health').style.width = '100%';
+                document.getElementById('player1Shield').style.width = '100%';
+                document.getElementById('player2Shield').style.width = '100%';
+                
+                this.particles = [];
+                this.projectiles = [];
+                // Clear keyboard state to avoid lingering AI keys
+                for (let k in this.keys) {
+                    this.keys[k] = false;
+                }
+                // Reset mobile controls
+                this.player1.mobileControls.left = this.player1.mobileControls.right = this.player1.mobileControls.up = false;
+                this.player2.mobileControls.left = this.player2.mobileControls.right = this.player2.mobileControls.up = false;
+                // Update label UI to remove crowns
+                const p1Label = document.getElementById('player1Label');
+                const p2Label = document.getElementById('player2Label');
+                if (p1Label) p1Label.textContent = 'Player 1';
+                if (p2Label) p2Label.textContent = 'Player 2';
+            }
+
+            resetPlayerToSpawn(player) {
+                if (!player || !this.currentMap) return;
+                const spawnKey = player.id === 'player1' ? 'p1' : 'p2';
+                if (this.currentMap.spawnPoints && this.currentMap.spawnPoints[spawnKey]) {
+                    player.x = this.currentMap.spawnPoints[spawnKey].x;
+                    player.y = this.currentMap.spawnPoints[spawnKey].y;
+                } else {
+                    player.x = player.id === 'player1' ? 200 : 1000;
+                    player.y = 450;
+                }
+                player.vx = 0; player.vy = 0; player.health = player.maxHealth; player.invulnerabilityTime = 30;
+                // reset flight/levitation state to avoid stuck or invisible players
+                player.isFlying = false; player.isLevitating = false; player.holdFlying = false; player.flyPressed = false; player.preHoldLevitating = false; player.flyStartTime = null; player.rotation = 0;
+                player.weapon = null;
+                if (window.fly && typeof window.fly.detachPlayer === 'function') {
+                    try { window.fly.detachPlayer(player); } catch(e) {}
+                }
+                if (window.fly && typeof window.fly.attachPlayer === 'function') {
+                    try { window.fly.attachPlayer(player); } catch(e) {}
+                }
+            }
+            
+            startGameTimer() {
+                if (this.gameTimer) clearInterval(this.gameTimer);
+                // Start timer only if timer is a positive number (not infinite/null)
+                if (typeof this.timer === 'number' && this.timer > 0) {
+                    document.getElementById('timer').style.display = 'inline';
+                    this.gameTimer = setInterval(() => {
+                        if (this.gameRunning) {
+                            this.timer--;
+                            document.getElementById('timer').textContent = this.timer;
+                            if (this.timer <= 0) {
+                                this.endGame('time');
+                            }
+                        }
+                    }, Math.max(100, 1000 / (this.gameSpeed || 1.0)));
+                } else {
+                    // hide timer UI
+                    document.getElementById('timer').style.display = 'none';
+                }
+            }
+            
+            showMapSelector() {
+                const mapNames = Object.keys(this.maps);
+                let mapHtml = '<h2>Select Map</h2>';
+                
+                mapNames.forEach(mapKey => {
+                    const map = this.maps[mapKey];
+                    mapHtml += `<button class="mode-button" onclick="selectMap('${mapKey}')">${map.name}</button>`;
+                });
+                
+                mapHtml += '<button class="mode-button" onclick="showModeSelector()">← Back to Menu</button>';
+                
+                document.getElementById('modeSelector').innerHTML = mapHtml;
+                document.getElementById('modeSelector').style.display = 'block';
+                this.gameRunning = false;
+            }
+            
+            selectMap(mapKey) {
+                this.currentMapName = mapKey;
+                this.currentMap = this.maps[mapKey];
+                document.getElementById('currentMap').textContent = this.currentMap.name;
+                this.showModeSelector();
+            }
+            
+            showModeSelector() {
+                document.getElementById('modeSelector').innerHTML = `
+                    <div style="display:flex; align-items:center; gap:12px; justify-content:center; margin-bottom:14px;">
+                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g4' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23ffbd69'/%3E%3Cstop offset='1' stop-color='%23ff6b6b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect rx='12' width='64' height='64' fill='%230b1220'/%3E%3Crect x='6' y='6' rx='10' width='52' height='52' fill='url(%23g4)' opacity='0.98'/%3E%3Cpath d='M32 20c-5 0-6.5 3.5-6.5 3.5S23.6 20 18.5 20C12 20 12 25 12 27.5 12 36 22 44 32 52s20-16 20-24.5C52 25 52 20 45.5 20c-5.1 0-7 3.5-7 3.5S37 20 32 20z' fill='%23fff' opacity='0.9'/%3E%3C/svg%3E" style="width:48px;height:48px;"/>
+                        <h1 style="color: #ffd700; margin-bottom: 0; font-size: 32px;">🥊 STICKMAN FIGHTER 🥊</h1>
+                    </div>
+                    <h3 style="margin-bottom: 20px;">Select Game Mode</h3>
+                    <div style="display:flex; gap:6px; justify-content:center; margin-bottom:8px;">
+                        <button class="mode-button mode-button-inline" onclick="startGame('localPhone')">📱 Local Phone</button>
+                        <button class="mode-button mode-button-inline" onclick="startGame('localComputer')">⌨️ Local Computer</button>
+                        <button class="mode-button mode-button-inline" onclick="startGame('phoneVsBot')">📱 vs Bot</button>
+                        <button class="mode-button mode-button-inline" onclick="startGame('computerVsBot')">⌨️ vs Bot</button>
+                    </div>
+                    <button class="mode-button" onclick="showMapSelector()">🗺️ Select Map</button>
+                `;
+                document.getElementById('modeSelector').style.display = 'block';
+                // Hide mobile controls and desktop small tips
+                document.getElementById('mobileControls').style.display = 'none';
+                document.getElementById('controls').style.display = 'block';
+                document.getElementById('gameOver').style.display = 'none';
+                this.gameRunning = false;
+                // Reset round counter when returning to main menu
+                this.round = 1;
+                document.getElementById('round').textContent = this.round;
+                this.roundEnded = false;
+            }
+            
+            restartGame() {
+                // randomize map for this new round
+                this.currentMap = this.cloneMapWithRandomness(this.currentMapName);
+                this.resetPlayers();
+                this.timer = null; // infinite by default
+                // Advance round when restarting (Play Again)
+                this.round = (this.round || 0) + 1;
+                document.getElementById('timer').textContent = this.timer;
+                document.getElementById('round').textContent = this.round;
+                this.startGameTimer();
+                // ensure game is running and reset visual effects
+                this.gameRunning = true;
+                this.screenShake = 0;
+                document.getElementById('gameOver').style.display = 'none';
+                this.roundEnded = false;
+            }
+            
+            endGame(reason) {
+                if (this.roundEnded) return; // prevent double-processing if endGame called twice
+                this.roundEnded = true;
+                this.gameRunning = false;
+                if (this.gameTimer) clearInterval(this.gameTimer);
+                if (this.weaponSpawnInterval) { clearInterval(this.weaponSpawnInterval); this.weaponSpawnInterval = null; }
+                // make sure screen shake stops on game end
+                this.screenShake = 0;
+                
+                let winner = '';
+                let stats = '';
+                
+                if (reason === 'time') {
+                    if (this.player1.health > this.player2.health) {
+                        winner = 'Player 1 Wins by Time!';
+                        this.player1Wins++;
+                        this.level++;
+                    } else if (this.player2.health > this.player1.health) {
+                        winner = 'Player 2 Wins by Time!';
+                        this.player2Wins++;
+                        this.level++;
+                    } else {
+                        winner = 'Draw!';
+                    }
+                    stats = `Time expired! Final health - P1: ${Math.round(this.player1.health)} | P2: ${Math.round(this.player2.health)}`;
+                } else if (reason === 'knockout') {
+                    // Determine the killer using lastHitBy and health
+                    if (this.player1.health <= 0 && this.player2.health <= 0) {
+                        winner = 'Draw!';
+                        stats = 'Both players were knocked out!';
+                    } else if (this.player1.health <= 0) {
+                        winner = '🏆 Player 2 Wins! 🏆 👑';
+                        stats = 'Player 1 was knocked out!';
+                        // assign crown to the killer
+                        let killerId = this.player1.lastHitBy;
+                        if (killerId === 'player2') {
+                            this.player2.kills = (this.player2.kills || 0) + 1;
+                            this.player2.hasCrown = true;
+                        }
+                        this.player2Wins++;
+                        this.level++;
+                    } else {
+                        winner = '🏆 Player 1 Wins! 🏆 👑';
+                        stats = 'Player 2 was knocked out!';
+                        let killerId = this.player2.lastHitBy;
+                        if (killerId === 'player1') {
+                            this.player1.kills = (this.player1.kills || 0) + 1;
+                            this.player1.hasCrown = true;
+                        }
+                        this.player1Wins++;
+                        this.level++;
+                    }
+                }
+                
+                document.getElementById('winnerText').innerHTML = winner;
+                document.getElementById('gameStats').textContent = stats;
+                document.getElementById('gameOver').style.display = 'block';
+                // play victory sound
+                this.playSfx('victory');
+                
+                // Victory particles
+                for (let i = 0; i < 50; i++) {
+                    this.addParticles(
+                        Math.random() * 1200,
+                        Math.random() * 300,
+                        '#ffd700',
+                        3
+                    );
+                }
+                // Add crown icon to winning player's UI label
+                if (winner.includes('Player 2')) {
+                    const p2Label = document.getElementById('player2Label');
+                    if (p2Label) p2Label.textContent = 'Player 2 👑';
+                } else if (winner.includes('Player 1')) {
+                    const p1Label = document.getElementById('player1Label');
+                    if (p1Label) p1Label.textContent = 'Player 1 👑';
+                }
+                // Persist stats and update UI
+                this.saveStats();
+                this.updateStatsUI();
+            }
+            
+            addParticles(x, y, color, count) {
+                for (let i = 0; i < count; i++) {
+                    this.particles.push(new Particle(
+                        x + (Math.random() - 0.5) * 20,
+                        y + (Math.random() - 0.5) * 20,
+                        color,
+                        Math.random() * 4 + 2,
+                        (Math.random() - 0.5) * 8,
+                        (Math.random() - 0.5) * 8,
+                        30 + Math.random() * 30
+                    ));
+                }
+                // Cap particles to avoid runaway CPU usage
+                const MAX_PARTICLES = 250;
+                if (this.particles.length > MAX_PARTICLES) {
+                    this.particles = this.particles.slice(this.particles.length - MAX_PARTICLES);
+                }
+            }
+
+            explodeAt(x, y, radius = 80, baseDamage = 30, owner = null) {
+                // Visual/sound
+                // reduce particle count to alleviate slowdowns
+                this.addParticles(x, y, '#ffb347', 16);
+                this.screenShake += 10;
+                if (this.audioCtx) this.playSfx('hit');
+                // Damage players in radius
+                const players = [this.player1, this.player2];
+                players.forEach(p => {
+                    if (!p) return;
+                    const px = p.x + p.width/2; const py = p.y + p.height/2;
+                    const dx = px - x; const dy = py - y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist <= radius) {
+                        const frac = 1 - (dist / radius);
+                        const dmg = Math.max(1, Math.round(baseDamage * frac));
+                        p.takeDamage(dmg);
+                        const gsB = (typeof this.gameSpeed !== 'undefined') ? this.gameSpeed : 1.0;
+                        p.vx += (dx / (dist || 1)) * 8 * frac * gsB;
+                        p.vy -= 5 * frac * gsB;
+                        p.lastHitBy = owner;
+                    }
+                });
+            }
+            
+            update() {
+                if (!this.gameRunning) return;
+
+                // Update moving platforms
+                if (this.currentMap.movingPlatforms) {
+                    for (let mp of this.currentMap.movingPlatforms) {
+                        mp.x += mp.vx * (this.gameSpeed || 1.0);
+                        if (mp.x < mp.minX || mp.x > mp.maxX) {
+                            mp.vx *= -1;
+                            // clamp
+                            mp.x = Math.max(mp.minX, Math.min(mp.x, mp.maxX));
+                        }
+                    }
+                }
+
+                // Simple AI control for bot players; make easier by adding randomness and reaction time
+                const aiAct = (aiPlayer, target, difficulty=0.3) => {
+                    aiPlayer.aiCounter = (aiPlayer.aiCounter || 0) + 1;
+                    // Reaction: do actions every N frames depending on difficulty
+                    const reactInterval = Math.floor(20 + (1 - difficulty) * 40);
+                    if (aiPlayer.aiCounter % reactInterval !== 0) return;
+
+                    const dx = target.x - aiPlayer.x;
+                    const dist = Math.abs(dx);
+                    // Movement: prefer walking slowly, add random jitter
+                    if (dist > 80) {
+                        const gsAI = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                        aiPlayer.vx += (dx > 0 ? 0.65 : -0.65) * (0.5 + difficulty * 0.5) * gsAI;
+                    } else {
+                        // slight bias to reposition
+                        if (Math.random() < 0.2) aiPlayer.vx += (Math.random() - 0.5) * 0.6;
+                    }
+
+                    // Decide to jump rarely
+                    if (aiPlayer.onGround && Math.random() < 0.08 * difficulty && target.y < aiPlayer.y - 20) {
+                        aiPlayer.jump();
+                    }
+
+                    // Attacking: only attack if within range and with some randomness
+                    if (dist < 120 && Math.random() < 0.28 * (difficulty + 0.12) && aiPlayer.aiAttackCooldown === 0) {
+                        if (aiPlayer.attackCooldown === 0) {
+                            aiPlayer.attack('light');
+                            const gsAI = (typeof game !== 'undefined' && game.gameSpeed) ? game.gameSpeed : 1.0;
+                            aiPlayer.aiAttackCooldown = Math.max(10, Math.floor(80 / gsAI)); // delay next attack, scaled by speed
+                        }
+                    }
+                };
+                if (this.player1AI) aiAct(this.player1, this.player2, this.aiDifficulty || 0.25);
+                if (this.player2AI) aiAct(this.player2, this.player1, this.aiDifficulty || 0.25);
+                
+                // Update players
+                this.player1.update(this.keys, this.player2, this.currentMap);
+                this.player2.update(this.keys, this.player1, this.currentMap);
+                
+                // Update shield UI
+                document.getElementById('player1Shield').style.width = (this.player1.shield / this.player1.maxShield * 100) + '%';
+                document.getElementById('player2Shield').style.width = (this.player2.shield / this.player2.maxShield * 100) + '%';
+                
+                // Update particles
+                this.particles = this.particles.filter(particle => {
+                    particle.update(this.gameSpeed || 1.0);
+                    return particle.life > 0 && particle.size > 0.1;
+                });
+                
+                // Update projectiles
+                this.projectiles = this.projectiles.filter(projectile => {
+                    projectile.x += projectile.vx;
+                    projectile.y += projectile.vy;
+                    // handle different projectile types
+                    if (projectile.type === 'nimbus') {
+                        projectile.vy += 0.02 * (this.gameSpeed || 1.0); // drift slowly
+                        projectile.life = (projectile.life || 180) - (this.gameSpeed || 1.0);
+                    } else if (projectile.type === 'beam') {
+                        // beam unaffected by gravity
+                        projectile.vy *= 0.98;
+                    } else if (projectile.type === 'rocket') {
+                        // homing rocket: steer toward opponent slightly and add smoke trail
+                        projectile.life = (projectile.life || 240) - (this.gameSpeed || 1.0);
+                        const target = projectile.owner === 'player1' ? this.player2 : this.player1;
+                        if (target) {
+                            const dx = target.x + target.width/2 - projectile.x;
+                            const dy = target.y + target.height/2 - projectile.y;
+                            const dist = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+                            const desiredVx = (dx / dist) * Math.abs(projectile.vx);
+                            const desiredVy = (dy / dist) * Math.abs(projectile.vy);
+                            // reduce homing over time if homing value exists
+                            const homing = projectile.homing || 0;
+                            if (homing > 0) {
+                                projectile.vx += (desiredVx - projectile.vx) * 0.06;
+                                projectile.vy += (desiredVy - projectile.vy) * 0.06;
+                                projectile.homing = Math.max(0, homing - 0.5);
+                            }
+                        }
+                        // minimal gravity
+                        projectile.vy += 0.06 * (this.gameSpeed || 1.0);
+                        // create faint smoke
+                        if (Math.random() < 0.35) this.addParticles(projectile.x - projectile.vx * 0.4, projectile.y - projectile.vy * 0.3, '#cfcfcf', 1);
+                    } else if (projectile.type === 'grenade') {
+                        projectile.vy += 0.18 * (this.gameSpeed || 1.0); // gravity
+                        projectile.life = (projectile.life || 90) - (this.gameSpeed || 1.0);
+                        // bounce logic handled further below
+                    } else {
+                        projectile.vy += 0.2 * (this.gameSpeed || 1.0); // gravity
+                    }
+                    
+                    // Check collision with players
+                    const target = projectile.owner === 'player1' ? this.player2 : this.player1;
+                    const dx = Math.abs(projectile.x - target.x);
+                    const dy = Math.abs(projectile.y - target.y);
+                    const hitRadius = projectile.type === 'beam' ? 40 : (projectile.size || 10) + 20;
+                    if (dx < hitRadius && dy < 40) {
+                        // Special handling for explosive projectile types
+                        if (projectile.type === 'grenade' || projectile.type === 'rocket') {
+                            this.explodeAt(projectile.x, projectile.y, 100, projectile.damage || 30, projectile.owner);
+                            return false;
+                        }
+                        if (!target.shielding || target.shield <= 0) {
+                            target.lastHitBy = projectile.owner;
+                            // Friendly fire: reduce damage when owner hits themself
+                            let dmg = projectile.damage || 5;
+                            if (projectile.owner === target.id) {
+                                dmg = Math.max(1, Math.floor(dmg * 0.4));
+                            }
+                            target.takeDamage(dmg);
+                            target.vx += projectile.vx * 0.3;
+                        } else {
+                            target.shield = Math.max(0, target.shield - (projectile.type === 'beam' ? 20 : 10));
+                        }
+                        this.addParticles(projectile.x, projectile.y, '#ff8800', 8);
+                        return false;
+                    }
+                    
+                    // Explode or bounce when grenades or rockets hit the ground
+                    if ((projectile.type === 'grenade' || projectile.type === 'rocket') && projectile.y >= 520) {
+                        // grenade bounces if it has bounces left
+                        if (projectile.type === 'grenade' && projectile.bounces && projectile.bounces > 0) {
+                            projectile.y = 520 - 1;
+                            projectile.vy = -projectile.vy * 0.56;
+                            projectile.vx *= 0.85;
+                            projectile.bounces -= 1;
+                            // lower life slightly on bounce
+                            projectile.life = Math.max(0, projectile.life - 12);
+                            this.addParticles(projectile.x, projectile.y, '#999', 6);
+                            return true;
+                        }
+                        // otherwise explode
+                        this.explodeAt(projectile.x, projectile.y, 120, projectile.damage || 30, projectile.owner);
+                        return false;
+                    }
+                    // Explode when expired
+                    if ((projectile.type === 'grenade' || projectile.type === 'rocket') && projectile.life <= 0) {
+                        this.explodeAt(projectile.x, projectile.y, 120, projectile.damage || 30, projectile.owner);
+                        return false;
+                    }
+                    // Remove if off screen or expired (non-explosive)
+                    if (projectile.type === 'nimbus' && projectile.life <= 0) return false;
+                    return projectile.x > -200 && projectile.x < 1400 && projectile.y < 800;
+                });
+
+                // Update pickups physics and collection checks (Game-level)
+                this.pickups = this.pickups.filter((pickup) => {
+                    pickup.vy += 0.2; // gravity
+                    pickup.y += pickup.vy;
+                    if (pickup.y > 520) { pickup.y = 520; pickup.vy = 0; pickup.onGround = true; }
+                    const checkCollectFor = (player) => {
+                        if (!player) return false;
+                        if (player.x < pickup.x + pickup.size && player.x + player.width > pickup.x && player.y + player.height > pickup.y && player.y < pickup.y + pickup.size) {
+                            player.weapon = pickup.type;
+                            const lbl = document.getElementById(player.id + 'Label');
+                            if (lbl) lbl.textContent = (player.id === 'player1' ? 'Player 1' : 'Player 2') + ' (' + pickup.type + ')';
+                            this.playSfx('special');
+                            return true;
+                        }
+                        return false;
+                    };
+                    if (checkCollectFor(this.player1) || checkCollectFor(this.player2)) {
+                        return false; // remove pickup after collected
+                    }
+                    return true;
+                });
+                
+                // Check for game end conditions
+                if (this.player1.health <= 0 || this.player2.health <= 0) {
+                    this.endGame('knockout');
+                }
+                
+                // Screen shake decay
+                if (this.screenShake > 0) {
+                    this.screenShake--;
+                }
+            }
+            
+            draw() {
+                // Clear canvas with screen shake
+                const shakeX = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake : 0;
+                const shakeY = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake : 0;
+                
+                this.ctx.save();
+                this.ctx.translate(shakeX, shakeY);
+                
+                // Background
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, 600);
+                gradient.addColorStop(0, this.currentMap.bg);
+                gradient.addColorStop(1, this.darkenColor(this.currentMap.bg, 0.3));
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, 1200, 600);
+
+                // sky clouds - parallax
+                this.cloudOffset += 0.3;
+                this.ctx.fillStyle = 'rgba(255,255,255,0.06)';
+                for (let i = 0; i < 6; i++) {
+                    const x = (this.cloudOffset + i * 200) % 1400 - 100;
+                    const y = 60 + Math.sin((Date.now() * 0.0006) + i) * 10;
+                    this.ctx.beginPath();
+                    this.ctx.ellipse(x, y, 80, 28, 0, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+                
+                // Draw background elements
+                if (this.currentMap.bgElements) {
+                    this.ctx.fillStyle = this.darkenColor(this.currentMap.bg, 0.2);
+                    this.currentMap.bgElements.forEach(element => {
+                        this.ctx.fillRect(element.x, element.y, element.w, element.h);
+                    });
+                }
+                
+                // Draw platforms
+                this.ctx.fillStyle = '#8B4513';
+                this.ctx.strokeStyle = '#654321';
+                this.ctx.lineWidth = 2;
+                this.currentMap.platforms.forEach(platform => {
+                    this.ctx.fillRect(platform.x, platform.y, platform.w, platform.h);
+                    this.ctx.strokeRect(platform.x, platform.y, platform.w, platform.h);
+                });
+                // Draw moving platforms
+                if (this.currentMap.movingPlatforms) {
+                    this.currentMap.movingPlatforms.forEach(mp => {
+                        this.ctx.fillStyle = '#7B3F00';
+                        this.ctx.fillRect(mp.x, mp.y, mp.w, mp.h);
+                        this.ctx.strokeStyle = '#5a2f00';
+                        this.ctx.strokeRect(mp.x, mp.y, mp.w, mp.h);
+                    });
+                }
+                
+                // Draw hazards
+                this.currentMap.hazards.forEach(hazard => {
+                    switch(hazard.type) {
+                        case 'spikes':
+                            this.ctx.fillStyle = '#666';
+                            this.ctx.fillRect(hazard.x, hazard.y, hazard.w, hazard.h);
+                            // Draw spike triangles
+                            this.ctx.fillStyle = '#999';
+                            for (let i = 0; i < hazard.w; i += 10) {
+                                this.ctx.beginPath();
+                                this.ctx.moveTo(hazard.x + i, hazard.y + hazard.h);
+                                this.ctx.lineTo(hazard.x + i + 5, hazard.y);
+                                this.ctx.lineTo(hazard.x + i + 10, hazard.y + hazard.h);
+                                this.ctx.fill();
+                            }
+                            break;
+                        case 'trampoline':
+                            this.ctx.fillStyle = '#FFB347';
+                            this.ctx.fillRect(hazard.x, hazard.y, hazard.w, hazard.h);
+                            // springs
+                            this.ctx.strokeStyle = '#FF8C00';
+                            for (let i = 0; i < hazard.w; i += 10) {
+                                this.ctx.beginPath();
+                                this.ctx.moveTo(hazard.x + i, hazard.y);
+                                this.ctx.lineTo(hazard.x + i + 5, hazard.y - 8);
+                                this.ctx.lineTo(hazard.x + i + 10, hazard.y);
+                                this.ctx.stroke();
+                            }
+                            break;
+                        case 'quicksand':
+                            // Draw flowing sand triangles for visual motion
+                            for (let i = 0; i < hazard.w; i += 16) {
+                                const phase = (Date.now() * 0.002) + (i * 0.05);
+                                const tip = hazard.y + hazard.h - (6 + Math.sin(phase) * 2);
+                                this.ctx.beginPath();
+                                this.ctx.moveTo(hazard.x + i, hazard.y + hazard.h);
+                                this.ctx.lineTo(hazard.x + i + 8, tip);
+                                this.ctx.lineTo(hazard.x + i + 16, hazard.y + hazard.h);
+                                this.ctx.closePath();
+                                const g = this.ctx.createLinearGradient(hazard.x + i, hazard.y, hazard.x + i + 16, hazard.y + hazard.h);
+                                g.addColorStop(0, '#EED7AE');
+                                g.addColorStop(1, '#DEB887');
+                                this.ctx.fillStyle = g;
+                                this.ctx.fill();
+                            }
+                            // Subtle sand bubble particles
+                            for (let i = 0; i < 3; i++) {
+                                const bubbleX = hazard.x + (i + 0.5) / 3 * hazard.w + Math.sin(Date.now()*0.002 + i) * 3;
+                                const bubbleY = hazard.y + hazard.h - 6 - Math.abs(Math.sin(Date.now()*0.003 + i)) * 6;
+                                this.ctx.fillStyle = 'rgba(255,245,220,0.7)';
+                                this.ctx.beginPath();
+                                this.ctx.arc(bubbleX, bubbleY, 2, 0, Math.PI * 2);
+                                this.ctx.fill();
+                            }
+                            break;
+                        case 'lava':
+                            // Draw flowing lava triangles horizontally
+                            for (let i = 0; i < hazard.w; i += 16) {
+                                const phase = (Date.now() * 0.004) + (i * 0.06);
+                                const tip = hazard.y + hazard.h - (6 + Math.sin(phase) * 4);
+                                this.ctx.beginPath();
+                                this.ctx.moveTo(hazard.x + i, hazard.y + hazard.h);
+                                this.ctx.lineTo(hazard.x + i + 8, tip);
+                                this.ctx.lineTo(hazard.x + i + 16, hazard.y + hazard.h);
+                                this.ctx.closePath();
+                                const g = this.ctx.createLinearGradient(hazard.x + i, hazard.y, hazard.x + i + 16, hazard.y + hazard.h);
+                                g.addColorStop(0, '#FF5F00');
+                                g.addColorStop(0.6, '#FF2B00');
+                                g.addColorStop(1, '#FF0000');
+                                this.ctx.fillStyle = g;
+                                this.ctx.fill();
+                            }
+                            // Bubbling lava spots
+                            for (let i = 0; i < 8; i++) {
+                                const bubbleX = hazard.x + ((Date.now() * 0.01 + i * 37) % hazard.w);
+                                const bubbleY = hazard.y + hazard.h - (4 + Math.abs(Math.sin(Date.now()*0.006 + i)) * 10);
+                                this.ctx.fillStyle = 'rgba(255,230,100,0.9)';
+                                this.ctx.beginPath();
+                                this.ctx.arc(bubbleX, bubbleY, Math.random() * 4 + 1, 0, Math.PI * 2);
+                                this.ctx.fill();
+                            }
+                            break;
+                        case 'water':
+                            // Flowing water triangle visuals
+                            for (let i = 0; i < hazard.w; i += 18) {
+                                const phase = (Date.now() * 0.002) + (i * 0.05);
+                                const tip = hazard.y + 6 + Math.abs(Math.sin(phase) * 6);
+                                this.ctx.beginPath();
+                                this.ctx.moveTo(hazard.x + i, hazard.y);
+                                this.ctx.lineTo(hazard.x + i + 9, hazard.y + tip);
+                                this.ctx.lineTo(hazard.x + i + 18, hazard.y);
+                                this.ctx.closePath();
+                                const g = this.ctx.createLinearGradient(hazard.x + i, hazard.y, hazard.x + i + 18, hazard.y + hazard.h);
+                                g.addColorStop(0, '#99ddff');
+                                g.addColorStop(1, '#3399ff');
+                                this.ctx.fillStyle = g;
+                                this.ctx.fill();
+                            }
+                            // small water ripples
+                            for (let i = 0; i < 4; i++) {
+                                const rippleX = hazard.x + (i + 0.5) / 4 * hazard.w + Math.cos(Date.now()*0.002 + i) * 4;
+                                const rippleY = hazard.y + 4 + Math.abs(Math.sin(Date.now()*0.003 + i) * 6);
+                                this.ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                                this.ctx.beginPath();
+                                this.ctx.arc(rippleX, rippleY, 6, 0, Math.PI * 2);
+                                this.ctx.stroke();
+                            }
+                            break;
+                    }
+                });
+                
+                // Draw projectiles
+                this.projectiles.forEach(projectile => {
+                    if (projectile.type === 'beam') {
+                        // elongated beam
+                        this.ctx.strokeStyle = 'rgba(0,255,255,0.9)';
+                        this.ctx.lineWidth = 8;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(projectile.x - projectile.vx * 2, projectile.y);
+                        this.ctx.lineTo(projectile.x + projectile.vx * 0.5, projectile.y);
+                        this.ctx.stroke();
+                        // glow
+                        this.ctx.fillStyle = 'rgba(0,210,255,0.2)';
+                        this.ctx.beginPath();
+                        this.ctx.arc(projectile.x, projectile.y, projectile.size * 1.8, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else if (projectile.type === 'nimbus') {
+                        const g = this.ctx.createRadialGradient(projectile.x, projectile.y, 0, projectile.x, projectile.y, projectile.size);
+                        g.addColorStop(0, '#ffffff');
+                        g.addColorStop(0.5, '#88e0ff');
+                        g.addColorStop(1, '#88e0ff');
+                        this.ctx.fillStyle = g;
+                        this.ctx.beginPath();
+                        this.ctx.arc(projectile.x, projectile.y, projectile.size, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else if (projectile.type === 'arrow') {
+                        // draw arrow
+                        this.ctx.save();
+                        this.ctx.translate(projectile.x, projectile.y);
+                        this.ctx.rotate(Math.atan2(projectile.vy, projectile.vx));
+                        this.ctx.fillStyle = '#E7C07B';
+                        this.ctx.fillRect(-projectile.size/2, -2, projectile.size+6, 4);
+                        this.ctx.restore();
+                    } else if (projectile.type === 'pellet' || projectile.type === 'bullet') {
+                        this.ctx.fillStyle = '#ffd380';
+                        this.ctx.beginPath();
+                        this.ctx.arc(projectile.x, projectile.y, projectile.size * 0.75, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else if (projectile.type === 'flame') {
+                        const g = this.ctx.createRadialGradient(projectile.x, projectile.y, 0, projectile.x, projectile.y, projectile.size);
+                        g.addColorStop(0, '#ffd966');
+                        g.addColorStop(0.6, '#ff7f2a');
+                        g.addColorStop(1, 'rgba(255,0,0,0.1)');
+                        this.ctx.fillStyle = g;
+                        this.ctx.beginPath();
+                        this.ctx.arc(projectile.x, projectile.y, projectile.size, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else {
+                        const gradient = this.ctx.createRadialGradient(
+                            projectile.x, projectile.y, 0,
+                            projectile.x, projectile.y, projectile.size
+                        );
+                        gradient.addColorStop(0, '#FFFF00');
+                        gradient.addColorStop(1, '#FF4400');
+                        this.ctx.fillStyle = gradient;
+                        this.ctx.beginPath();
+                        this.ctx.arc(projectile.x, projectile.y, projectile.size, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                    
+                    // Trail effect
+                    this.ctx.strokeStyle = projectile.type === 'beam' ? 'rgba(0,200,255,0.4)' : '#FF8800';
+                    this.ctx.lineWidth = projectile.type === 'beam' ? 2 : 3;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(projectile.x - projectile.vx * 2, projectile.y - projectile.vy * 2);
+                    this.ctx.lineTo(projectile.x, projectile.y);
+                    this.ctx.stroke();
+                });
+
+                // Draw pickups
+                this.pickups.forEach(pickup => {
+                    this.ctx.save();
+                    // small box
+                    this.ctx.fillStyle = pickup.type === 'pistol' ? '#f4a261' : pickup.type === 'bow' ? '#a6e3a1' : pickup.type === 'laser' ? '#7fdbff' : pickup.type === 'nimbus' ? '#c7f9cc' : '#ffd2a6';
+                    this.ctx.beginPath();
+                    this.ctx.rect(pickup.x - pickup.size/2, pickup.y - pickup.size/2, pickup.size, pickup.size);
+                    this.ctx.fill();
+                    this.ctx.strokeStyle = '#222';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.stroke();
+                    // weapon icon (draw a small gun, not a letter)
+                    this.ctx.fillStyle = '#2b2b2b';
+                    if (pickup.type === 'pistol') {
+                        this.ctx.fillRect(pickup.x - 6, pickup.y - 3, 10, 6); // gun body
+                        this.ctx.fillRect(pickup.x + 4, pickup.y - 1, 4, 2); // barrel
+                    } else if (pickup.type === 'bow') {
+                        this.ctx.strokeStyle = '#114411'; this.ctx.lineWidth = 3; this.ctx.beginPath(); this.ctx.moveTo(pickup.x - 6, pickup.y + 3); this.ctx.quadraticCurveTo(pickup.x, pickup.y - 4, pickup.x + 6, pickup.y + 3); this.ctx.stroke();
+                    } else if (pickup.type === 'laser') {
+                        this.ctx.fillStyle = '#00ffff'; this.ctx.fillRect(pickup.x - 6, pickup.y - 2, 12, 4);
+                    } else if (pickup.type === 'nimbus') {
+                        this.ctx.fillStyle = '#88e0ff'; this.ctx.beginPath(); this.ctx.arc(pickup.x + 4, pickup.y - 6, 6, 0, Math.PI*2); this.ctx.fill();
+                    } else if (pickup.type === 'shotgun') {
+                        this.ctx.fillStyle = '#d9763a'; this.ctx.fillRect(pickup.x - 8, pickup.y - 3, 16, 6); this.ctx.fillRect(pickup.x + 6, pickup.y - 2, 6, 2);
+                    } else if (pickup.type === 'grenade') {
+                        this.ctx.fillStyle = '#5caa2b'; this.ctx.beginPath(); this.ctx.arc(pickup.x, pickup.y, 6, 0, Math.PI*2); this.ctx.fill();
+                    } else if (pickup.type === 'rocket') {
+                        this.ctx.fillStyle = '#e04d4d'; this.ctx.fillRect(pickup.x - 5, pickup.y - 6, 10, 12); this.ctx.fillStyle = '#fff'; this.ctx.fillRect(pickup.x + 3, pickup.y - 1, 3, 2);
+                    } else if (pickup.type === 'flamethrower') {
+                        this.ctx.fillStyle = '#FF7F2A'; this.ctx.fillRect(pickup.x - 6, pickup.y - 3, 12, 6); this.ctx.fillStyle = '#fce4b2'; this.ctx.fillRect(pickup.x + 6, pickup.y - 1, 4, 2);
+                    }
+                    this.ctx.restore();
+                });
+                
+                // Draw particles
+                this.particles.forEach(particle => particle.draw(this.ctx));
+                
+                // Draw players when the game is running, or when the game over modal is visible
+                const isGameOverModalVisible = document.getElementById('gameOver').style.display === 'block';
+                // Try to always draw players to avoid UI inconsistencies; if a draw throws, reset that player to spawn
+                try {
+                    this.player1.draw(this.ctx);
+                } catch (e) {
+                    console.warn('Error drawing player1; resetting to spawn', e);
+                    this.resetPlayerToSpawn(this.player1);
+                }
+                try {
+                    this.player2.draw(this.ctx);
+                } catch (e) {
+                    console.warn('Error drawing player2; resetting to spawn', e);
+                    this.resetPlayerToSpawn(this.player2);
+                }
+                
+                // Draw special effects for map features
+                if (this.currentMap.lowGravity) {
+                    // Floating particles for space effect (reduced count to improve performance)
+                    for (let i = 0; i < 10; i++) {
+                        const x = (Date.now() * 0.01 + i * 60) % 1200;
+                        const y = 100 + Math.sin(Date.now() * 0.002 + i) * 50;
+                        this.ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                        this.ctx.beginPath();
+                        this.ctx.arc(x, y, 2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                }
+                
+                if (this.currentMap.slippery) {
+                    // Ice crystals effect (reduced count for perf)
+                    for (let i = 0; i < 8; i++) {
+                        const x = (Date.now() * 0.005 + i * 80) % 1200;
+                        const y = 50 + Math.cos(Date.now() * 0.003 + i) * 30;
+                        this.ctx.strokeStyle = 'rgba(173,216,230,0.5)';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x - 5, y - 5);
+                        this.ctx.lineTo(x + 5, y + 5);
+                        this.ctx.moveTo(x + 5, y - 5);
+                        this.ctx.lineTo(x - 5, y + 5);
+                        this.ctx.stroke();
+                    }
+                }
+                
+                // Draw FPS for debugging/diagnostics
+                try {
+                    this.ctx.save();
+                    this.ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                    this.ctx.fillRect(8, 8, 80, 22);
+                    this.ctx.fillStyle = '#fff';
+                    this.ctx.font = '14px monospace';
+                    this.ctx.fillText('FPS: ' + this._fps, 12, 24);
+                    this.ctx.fillText('Speed: x' + (this.gameSpeed || 1.0).toFixed(2), 12, 40);
+                    try { this.ctx.fillText('p1Vx: ' + Number((this.player1 && this.player1.vx) ? this.player1.vx.toFixed(2) : 0), 12, 56); } catch(e) {}
+                    this.ctx.restore();
+                } catch(e) {}
+                this.ctx.restore();
+            }
+            
+            darkenColor(color, factor) {
+                // Simple color darkening function
+                if (color.startsWith('#')) {
+                    const num = parseInt(color.slice(1), 16);
+                    const r = Math.floor((num >> 16) * (1 - factor));
+                    const g = Math.floor(((num >> 8) & 0x00FF) * (1 - factor));
+                    const b = Math.floor((num & 0x0000FF) * (1 - factor));
+                    return `rgb(${r},${g},${b})`;
+                }
+                return color;
+            }
+            
+            gameLoop() {
+                const now = performance.now();
+                this._fpsCounter++;
+                if (now - this._fpsLastUpdate >= 1000) {
+                    this._fps = Math.round((this._fpsCounter * 1000) / (now - this._fpsLastUpdate));
+                    this._fpsCounter = 0;
+                    this._fpsLastUpdate = now;
+                }
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+        
+        // Global game instance
+        let game;
+        
+        // Global functions for HTML buttons
+        function startGame(mode) {
+            game.startGame(mode);
+        }
+        
+        function showMapSelector() {
+            game.showMapSelector();
+        }
+        
+        function selectMap(mapKey) {
+            game.selectMap(mapKey);
+        }
+        
+        function showModeSelector() {
+            game.showModeSelector();
+        }
+        
+        function restartGame() {
+            game.restartGame();
+            document.getElementById('gameOver').style.display = 'none';
+        }
+        
+        // Initialize game when page loads
+        window.addEventListener('load', () => {
+            game = new Game();
+        });
+        
+        // Prevent context menu on mobile
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+        
+        // Prevent zoom on mobile
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        });
+        
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+    <script type="module">
+        import MusicController from './music-controller.js';
+        import FlyController from './fly-controller.js';
+        import * as Weapons from './weapons.js';
+
+        window.addEventListener('load', () => {
+            // attach music controller
+            const mc = new MusicController({ buttonSelector: '#musicButton', file: 'DramaticMusic.mp3' });
+            mc.init();
+            window.musicController = mc;
+            // weapons
+            window.weapons = Weapons;
+            // fly controller
+            const fc = new FlyController({ autoRelease: 10000 });
+            window.fly = fc;
+            // If game is not ready yet, poll until it's available
+            const attachInterval = setInterval(() => {
+                if (window.game && window.game.player1 && window.game.player2) {
+                    fc.attachPlayer(window.game.player1);
+                    fc.attachPlayer(window.game.player2);
+                    clearInterval(attachInterval);
+                    // Attach UI speed controls
+                    const sb = document.getElementById('speedButton');
+                        if (sb && window.game) {
+                        const updateSpeedButton = () => sb.textContent = 'Speed: x' + (window.game.gameSpeed || 1.0).toFixed(2);
+                        sb.addEventListener('click', (ev) => {
+                            // cycle through a few preset speeds 0.8 -> 1.0 -> 1.18 -> 1.5
+                            const presets = [0.8, 1.0, 1.18, 1.5];
+                            const idx = presets.indexOf(window.game.gameSpeed) >= 0 ? presets.indexOf(window.game.gameSpeed) : 1;
+                            const next = presets[(idx + 1) % presets.length];
+                            window.game.setGameSpeed(next);
+                            updateSpeedButton();
+                        });
+                        sb.addEventListener('dblclick', (ev) => {
+                            window.game.setGameSpeed(1.0);
+                            sb.textContent = 'Speed: x1.00';
+                        });
+                        updateSpeedButton();
+                    }
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
